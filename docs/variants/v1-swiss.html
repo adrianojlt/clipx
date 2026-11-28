@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClipX - Local Clipboard Manager and App Switcher</title>
+  <meta name="description" content="ClipX is a local-first desktop clipboard manager and frecency-sorted app switcher for macOS, Windows, and Linux. Stored in a single SQLite file. Zero cloud.">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #F5F3EE;
+      --stone: #EAE6DD;
+      --stone-hover: #E1DCD1;
+      --white: #FFFFFF;
+      --ink: #171614;
+      --ink-body: #46433E;
+      --slate: #5C5952;
+      --muted: #7A756C;
+      --rule: #DDD8CE;
+      --rule-strong: #CCC6BA;
+      --rule-mat: #D5CFC3;
+      --vermilion: #D94826;
+      --vermilion-dark: #BA3A1C;
+      --vermilion-tint: #FEF5F2;
+      --key-border: #C8C2B6;
+      --key-bevel: #B7B0A2;
+      --ui-dark: #1E1E1E;
+      --ui-surface: #252525;
+      --ui-active: #2D2D2D;
+      --ui-border: #363636;
+      --ui-blue: #4A9EFF;
+      --font-sans: 'Plus Jakarta Sans', 'Helvetica Neue', 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Consolas', monospace;
+      --max-w: 1280px;
+      --gutter: clamp(20px, 5vw, 80px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 88px;
+      background-color: var(--paper);
+      color: var(--ink);
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(217, 72, 38, 0.18);
+      color: var(--ink);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: calc(var(--max-w) + 2 * var(--gutter));
+      margin-inline: auto;
+      padding-inline: var(--gutter);
+    }
+
+    .mono-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--vermilion);
+    }
+
+    .mono-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Sculpted tactile keycaps */
+    .kbd-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 30px;
+      padding: 0 9px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--ink);
+      background: var(--white);
+      border: 1px solid var(--key-border);
+      border-bottom: 3px solid var(--key-bevel);
+      border-radius: 5px;
+      box-shadow: 0 1px 0 rgba(23, 22, 20, 0.05);
+      white-space: nowrap;
+    }
+
+    .kbd-sep {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      padding-inline: 1px;
+    }
+
+    /* Top utility bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(245, 243, 238, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 74px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding: 2px 6px;
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      background: var(--paper);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(16px, 2.5vw, 32px);
+    }
+
+    .nav-link {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--slate);
+      transition: color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      padding: 0 18px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--paper);
+      background: var(--ink);
+      border-radius: 4px;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .nav-cta:hover {
+      background: var(--vermilion);
+    }
+
+    /* Hero section */
+    .hero {
+      padding-top: clamp(40px, 6vw, 72px);
+      padding-bottom: clamp(48px, 6vw, 72px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: clamp(36px, 4.5vw, 64px);
+      align-items: start;
+    }
+
+    .hero-copy {
+      padding-top: clamp(0px, 1.5vw, 18px);
+    }
+
+    .hero-title {
+      margin-top: 18px;
+      font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+      font-weight: 700;
+      line-height: 1.07;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+
+    .hero-title-muted {
+      color: var(--slate);
+      display: block;
+    }
+
+    .hero-lead {
+      margin-top: 24px;
+      max-width: 52ch;
+      font-size: clamp(1.02rem, 1.35vw, 1.18rem);
+      line-height: 1.58;
+      color: var(--ink-body);
+    }
+
+    .hero-actions {
+      margin-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 50px;
+      padding: 0 26px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--white);
+      background: var(--vermilion);
+      border: 1px solid var(--vermilion);
+      border-radius: 5px;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--vermilion-dark);
+      border-color: var(--vermilion-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 50px;
+      padding: 0 24px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--stone);
+      border: 1px solid var(--rule-strong);
+      border-radius: 5px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--stone-hover);
+      border-color: var(--ink);
+    }
+
+    .hero-platforms {
+      margin-top: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .hero-shortcuts {
+      margin-top: 38px;
+      padding-top: 24px;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, auto));
+      gap: 20px 24px;
+      justify-content: start;
+    }
+
+    .shortcut-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .shortcut-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Drafting mat showcase */
+    .drafting-mat {
+      position: relative;
+      background-color: var(--stone);
+      background-image:
+        linear-gradient(to right, var(--rule) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1px solid var(--rule-mat);
+      border-radius: 8px;
+      padding: 18px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mat-reg {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .mat-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: rgba(245, 243, 238, 0.92);
+      border: 1px solid var(--rule-mat);
+      border-radius: 6px;
+    }
+
+    .mat-tab {
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--slate);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mat-tab:hover {
+      color: var(--ink);
+      background: rgba(234, 230, 221, 0.7);
+    }
+
+    .mat-tab[aria-selected="true"] {
+      color: var(--white);
+      background: var(--ink);
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+
+    .mat-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 430px;
+      padding: 8px 10px;
+    }
+
+    .shot-panel {
+      display: none;
+      width: 100%;
+      justify-content: center;
+      align-items: center;
+      animation: shot-fade 0.22s ease;
+    }
+
+    .shot-panel.is-active {
+      display: flex;
+    }
+
+    @keyframes shot-fade {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .shot-frame {
+      position: relative;
+      max-width: 440px;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--ui-dark);
+      border: 1px solid rgba(23, 22, 20, 0.22);
+      box-shadow:
+        0 18px 36px -12px rgba(23, 22, 20, 0.24),
+        0 4px 12px -2px rgba(23, 22, 20, 0.12);
+    }
+
+    .shot-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 450px;
+      object-fit: contain;
+      background: var(--ui-dark);
+    }
+
+    .mat-footer {
+      padding-top: 12px;
+      border-top: 1px solid var(--rule-mat);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mat-caption {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--slate);
+      letter-spacing: 0.03em;
+    }
+
+    /* Horizontal Swiss spec band */
+    .spec-band {
+      padding-block: 12px 24px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .spec-item {
+      padding: 30px 28px 30px 0;
+    }
+
+    .spec-item + .spec-item {
+      padding-left: 28px;
+      border-left: 1px solid var(--rule);
+    }
+
+    .spec-item:last-child {
+      padding-right: 0;
+    }
+
+    .spec-title {
+      margin-top: 10px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .spec-body {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--slate);
+    }
+
+    /* Feature editorial grid */
+    .features-section {
+      padding-top: clamp(56px, 7vw, 88px);
+      padding-bottom: clamp(48px, 6vw, 76px);
+    }
+
+    .section-head {
+      margin-bottom: 34px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .section-title {
+      margin-top: 10px;
+      font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.13fr) minmax(0, 0.87fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .editorial-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: clamp(24px, 3vw, 36px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-title {
+      margin-top: 12px;
+      font-size: clamp(1.35rem, 2.1vw, 1.7rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .panel-desc {
+      margin-top: 12px;
+      font-size: 0.94rem;
+      line-height: 1.58;
+      color: var(--slate);
+    }
+
+    /* Interactive mini App Switcher inside left panel */
+    .switcher-preview {
+      margin-top: 24px;
+      background: var(--ui-dark);
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .switcher-search {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 12px;
+      background: #151515;
+      border: 1px solid #3D3D3D;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      color: #8A8A8A;
+    }
+
+    .switcher-search-hint {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: #6E6E6E;
+    }
+
+    .switcher-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .switcher-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 5px;
+      background: var(--ui-surface);
+      color: #DDDDDD;
+      font-size: 0.85rem;
+      border-left: 3px solid transparent;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      cursor: default;
+    }
+
+    .switcher-row.is-focused,
+    .switcher-row:hover {
+      background: var(--ui-active);
+      border-left-color: var(--ui-blue);
+      color: var(--white);
+    }
+
+    .switcher-idx {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #777777;
+      width: 14px;
+      flex-shrink: 0;
+    }
+
+    .switcher-row.is-focused .switcher-idx,
+    .switcher-row:hover .switcher-idx {
+      color: var(--ui-blue);
+      font-weight: 600;
+    }
+
+    .app-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .badge-code { background: #2563EB; }
+    .badge-db { background: #10B981; }
+    .badge-term { background: #111111; border: 1px solid #444; }
+    .badge-finder { background: #3B82F6; }
+
+    .switcher-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+
+    .switcher-frecency {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: #7A7A7A;
+      flex-shrink: 0;
+    }
+
+    /* Hold to switch 3-step visual */
+    .hold-steps {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .hold-step {
+      padding: 12px 13px;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+    }
+
+    .hold-step-title {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .hold-step-accent .hold-step-title {
+      color: var(--vermilion);
+    }
+
+    .hold-step-sub {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--slate);
+      line-height: 1.4;
+    }
+
+    /* Named Sessions visual */
+    .session-list {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+    }
+
+    .session-row.is-active {
+      background: var(--vermilion-tint);
+      border-color: var(--vermilion);
+      border-left-width: 4px;
+    }
+
+    .session-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .session-meta {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .session-row.is-active .session-meta {
+      color: var(--vermilion);
+      font-weight: 600;
+    }
+
+    /* Dark panel: Windows-only Alt+Esc cycler */
+    .panel-dark {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .panel-dark .panel-title {
+      color: var(--paper);
+    }
+
+    .panel-dark .panel-desc {
+      color: #B5B0A6;
+    }
+
+    .dark-keys {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 22px;
+      align-items: center;
+    }
+
+    .dark-key-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kbd-dark {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--paper);
+      background: #262522;
+      border: 1px solid #3D3A35;
+      border-bottom: 3px solid #0E0D0C;
+      border-radius: 5px;
+    }
+
+    .dark-key-desc {
+      font-size: 0.84rem;
+      color: #A5A096;
+    }
+
+    /* Secondary capability strip (Swiss rules, no heavy cards) */
+    .craft-strip {
+      margin-top: 32px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .craft-item {
+      padding: 24px 22px 24px 0;
+    }
+
+    .craft-item + .craft-item {
+      padding-left: 22px;
+      border-left: 1px solid var(--rule);
+    }
+
+    .craft-item:last-child {
+      padding-right: 0;
+    }
+
+    .craft-heading {
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .craft-text {
+      margin-top: 6px;
+      font-size: 0.86rem;
+      line-height: 1.52;
+      color: var(--slate);
+    }
+
+    /* Pocket Reference Keymap */
+    .keymap-section {
+      padding-bottom: clamp(56px, 7vw, 84px);
+    }
+
+    .keymap-card {
+      background: var(--stone);
+      border: 1px solid var(--rule-mat);
+      border-radius: 6px;
+      padding: clamp(26px, 3.5vw, 44px);
+    }
+
+    .keymap-title {
+      margin-top: 10px;
+      font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .keymap-columns {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 clamp(28px, 4.5vw, 68px);
+    }
+
+    .keymap-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .keymap-table tr {
+      border-top: 1px solid var(--rule-mat);
+    }
+
+    .keymap-table tr:first-child {
+      border-top: 1px solid var(--rule-strong);
+    }
+
+    .keymap-table td {
+      padding: 13px 0;
+      vertical-align: middle;
+    }
+
+    .keymap-action {
+      font-size: 0.92rem;
+      color: var(--ink);
+      padding-right: 16px;
+    }
+
+    .keymap-keys {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .keymap-footnote {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule-mat);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 24px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--slate);
+    }
+
+    /* Download & macOS Notes */
+    .download-section {
+      padding-bottom: clamp(52px, 6vw, 80px);
+    }
+
+    .download-rule {
+      border-top: 1.5px solid var(--ink);
+      padding-top: clamp(32px, 4vw, 46px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: clamp(32px, 4vw, 56px);
+      align-items: start;
+    }
+
+    .download-title {
+      font-size: clamp(1.65rem, 2.8vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      color: var(--ink);
+    }
+
+    .download-sub {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      color: var(--slate);
+      max-width: 50ch;
+    }
+
+    .quarantine-box {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px 10px 14px;
+      background: var(--stone);
+      border: 1px solid var(--rule-mat);
+      border-radius: 5px;
+    }
+
+    .quarantine-cmd-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 10px;
+      min-width: 0;
+    }
+
+    .quarantine-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--slate);
+      flex-shrink: 0;
+    }
+
+    .quarantine-code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      height: 30px;
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--white);
+      border: 1px solid var(--rule-strong);
+      border-radius: 4px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--ink);
+      background: var(--paper);
+    }
+
+    .copy-btn.is-copied {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    .macos-note {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-left: 2px solid var(--rule-strong);
+      background: rgba(234, 230, 221, 0.42);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--slate);
+    }
+
+    .macos-note strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .macos-note code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink);
+      background: var(--stone);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .installer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .installer-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 112px;
+      padding: 20px;
+      border-radius: 5px;
+      background: var(--white);
+      border: 1.25px solid var(--ink);
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .installer-card:hover {
+      transform: translateY(-2px);
+      background: var(--stone);
+    }
+
+    .installer-card.is-primary {
+      background: var(--vermilion);
+      border-color: var(--vermilion);
+      color: var(--white);
+    }
+
+    .installer-card.is-primary:hover {
+      background: var(--vermilion-dark);
+      border-color: var(--vermilion-dark);
+    }
+
+    .installer-os {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .installer-fmt {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--slate);
+    }
+
+    .installer-card.is-primary .installer-fmt {
+      color: #FFD9CF;
+    }
+
+    .download-meta-links {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 22px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--slate);
+    }
+
+    .download-meta-links a {
+      border-bottom: 1px solid var(--rule-strong);
+      padding-bottom: 2px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .download-meta-links a:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    /* Footer */
+    .footer {
+      padding-bottom: 42px;
+    }
+
+    .footer-inner {
+      border-top: 1px solid var(--rule);
+      padding-top: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-brand {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--slate);
+    }
+
+    .footer-links a:hover {
+      color: var(--vermilion);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 1080px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-shortcuts {
+        grid-template-columns: repeat(3, minmax(0, max-content));
+      }
+
+      .editorial-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .craft-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .craft-item:nth-child(3) {
+        padding-left: 0;
+        border-left: none;
+        border-top: 1px solid var(--rule);
+      }
+
+      .craft-item:nth-child(4) {
+        border-top: 1px solid var(--rule);
+      }
+
+      .download-rule {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .spec-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .spec-item {
+        padding: 24px 0;
+      }
+
+      .spec-item + .spec-item {
+        padding-left: 0;
+        border-left: none;
+        border-top: 1px solid var(--rule);
+      }
+
+      .keymap-columns {
+        grid-template-columns: 1fr;
+      }
+
+      .keymap-table + .keymap-table tr:first-child {
+        border-top: 1px solid var(--rule-mat);
+      }
+
+      .hold-steps {
+        grid-template-columns: 1fr;
+      }
+
+      .installer-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .installer-card {
+        min-height: 82px;
+        flex-direction: row;
+        align-items: center;
+      }
+
+      .installer-fmt {
+        margin-top: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-link.nav-section {
+        display: none;
+      }
+
+      .hero-shortcuts {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .mat-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .mat-stage {
+        min-height: 320px;
+        padding: 4px;
+      }
+
+      .craft-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .craft-item,
+      .craft-item + .craft-item {
+        padding: 20px 0;
+        border-left: none;
+      }
+
+      .craft-item + .craft-item {
+        border-top: 1px solid var(--rule);
+      }
+
+      .keymap-table td {
+        display: block;
+        padding: 6px 0;
+      }
+
+      .keymap-table tr {
+        display: block;
+        padding: 8px 0;
+      }
+
+      .keymap-keys {
+        text-align: left;
+      }
+
+      .quarantine-box {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .copy-btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Utility Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand" aria-label="ClipX home">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="6" fill="#171614"/>
+          <rect x="7" y="7" width="14" height="16" rx="2" fill="#F5F3EE"/>
+          <rect x="10.5" y="4" width="7" height="5" rx="1.5" fill="#D94826"/>
+          <line x1="10" y1="13" x2="18" y2="13" stroke="#171614" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="10" y1="17" x2="15" y2="17" stroke="#171614" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">ClipX</span>
+        <span class="brand-ver">v0.2.4</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="#clipboard" class="nav-link nav-section">Clipboard</a>
+        <a href="#app-switcher" class="nav-link nav-section">App Switcher</a>
+        <a href="#shortcuts" class="nav-link nav-section">Shortcuts</a>
+        <a href="https://github.com/adrianojlt/clipx" target="_blank" rel="noopener" class="nav-link">GitHub</a>
+        <a href="#download" class="nav-cta">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section: Asymmetric Swiss Split -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="mono-kicker">macOS / Windows / Linux &middot; Local Desktop Utility</p>
+          <h1 class="hero-title">
+            Clipboard history<br>
+            and app switching,
+            <span class="hero-title-muted">all from home row.</span>
+          </h1>
+          <p class="hero-lead">
+            ClipX sits quietly in your menu bar or tray. Copy text as usual, summon your history right at the cursor, or jump straight to any open window. Stored in a single local SQLite file. Zero cloud.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#download" class="btn-primary" id="hero-download-btn">Download for macOS</a>
+            <a href="https://github.com/adrianojlt/clipx/releases" target="_blank" rel="noopener" class="btn-secondary">All Releases</a>
+          </div>
+          <p class="hero-platforms">
+            Also available: Windows (.msi) | Linux (.AppImage / .deb) | Open Source on GitHub
+          </p>
+
+          <!-- Tactile Keycap Strip -->
+          <div class="hero-shortcuts" aria-label="Default global hotkeys">
+            <div class="shortcut-slot">
+              <span class="shortcut-label">Clipboard popup</span>
+              <span class="kbd-group"><kbd>Cmd</kbd><kbd>Space</kbd></span>
+            </div>
+            <div class="shortcut-slot">
+              <span class="shortcut-label">All open apps</span>
+              <span class="kbd-group"><kbd>Ctrl</kbd><kbd>Opt</kbd><kbd>Esc</kbd></span>
+            </div>
+            <div class="shortcut-slot">
+              <span class="shortcut-label">This app windows</span>
+              <span class="kbd-group"><kbd>Opt</kbd><kbd>Shift</kbd><kbd>Z</kbd></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Drafting-Grid Mat + Interactive Screenshot Showcase -->
+        <div class="drafting-mat" aria-label="ClipX interface preview">
+          <div class="mat-header">
+            <span class="mat-reg" id="mat-fig-label">FIG. 01 / PINNED SNIPPETS AT CURSOR</span>
+            <span class="mat-reg">LIGHT + DARK THEMES</span>
+          </div>
+
+          <div class="mat-tabs" role="tablist" aria-label="ClipX views">
+            <button type="button" class="mat-tab" role="tab" id="tab-pinned" aria-selected="true" aria-controls="panel-pinned" data-fig="FIG. 01 / PINNED SNIPPETS AT CURSOR" data-caption="CUSTOM LABELS &middot; EYE-TOGGLE MASKING &middot; PRESS 1-9 TO COPY">Pinned</button>
+            <button type="button" class="mat-tab" role="tab" id="tab-history" aria-selected="false" aria-controls="panel-history" data-fig="FIG. 02 / CLIPBOARD HISTORY (UP TO 50)" data-caption="OPTIONAL AUTO-PASTE &middot; CMD+F SEARCH &middot; RIGHT-CLICK TO PIN">History</button>
+            <button type="button" class="mat-tab" role="tab" id="tab-sessions" aria-selected="false" aria-controls="panel-sessions" data-fig="FIG. 03 / NAMED SESSIONS + FAVORITES" data-caption="PERMANENT FAVORITES &middot; SWITCHABLE PROJECT SETS &middot; 1-9 QUICK SWITCH">Sessions</button>
+            <button type="button" class="mat-tab" role="tab" id="tab-switcher" aria-selected="false" aria-controls="panel-switcher" data-fig="FIG. 04 / FRECENCY APP SWITCHER" data-caption="REAL APP ICONS &middot; HOLD-TO-SWITCH &middot; CURRENT-APP WINDOW FILTER">App Switcher</button>
+          </div>
+
+          <div class="mat-stage">
+            <div class="shot-panel is-active" id="panel-pinned" role="tabpanel" aria-labelledby="tab-pinned">
+              <div class="shot-frame">
+                <img src="../assets/pinned.png" alt="ClipX Pinned tab showing labeled snippets, quick numbers 1 to 9, and eye masking toggle" width="594" height="585">
+              </div>
+            </div>
+            <div class="shot-panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history">
+              <div class="shot-frame">
+                <img src="../assets/history.png" alt="ClipX History tab showing recently copied text snippets with instant search" width="597" height="553" loading="lazy">
+              </div>
+            </div>
+            <div class="shot-panel" id="panel-sessions" role="tabpanel" aria-labelledby="tab-sessions">
+              <div class="shot-frame">
+                <img src="../assets/sessions.png" alt="ClipX Sessions tab showing permanent Favorites and switchable named snippet sets" width="597" height="698" loading="lazy">
+              </div>
+            </div>
+            <div class="shot-panel" id="panel-switcher" role="tabpanel" aria-labelledby="tab-switcher">
+              <div class="shot-frame">
+                <img src="../assets/app-switcher.png" alt="ClipX App Switcher listing open application windows with real icons and frecency sorting" width="582" height="542" loading="lazy">
+              </div>
+            </div>
+          </div>
+
+          <div class="mat-footer">
+            <span class="mat-caption" id="mat-caption">CUSTOM LABELS &middot; EYE-TOGGLE MASKING &middot; PRESS 1-9 TO COPY</span>
+            <span class="mat-reg">RESIZABLE POPUP</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Horizontal Swiss Spec Band -->
+    <section class="spec-band" aria-label="Core architecture">
+      <div class="container">
+        <div class="spec-grid">
+          <article class="spec-item">
+            <p class="mono-kicker">01 / Storage</p>
+            <h2 class="spec-title">Single SQLite file on disk</h2>
+            <p class="spec-body">
+              Clipboard history (up to 50 entries), pins, named sessions, and app frecency stay strictly on your machine. Export and import everything as JSON anytime.
+            </p>
+          </article>
+          <article class="spec-item">
+            <p class="mono-kicker">02 / Runtime</p>
+            <h2 class="spec-title">Tauri v2 + Rust native core</h2>
+            <p class="spec-body">
+              Direct macOS Accessibility and Win32 APIs deliver single-digit millisecond window listing in a compact, resizable Light or Dark popup.
+            </p>
+          </article>
+          <article class="spec-item">
+            <p class="mono-kicker">03 / Privacy</p>
+            <h2 class="spec-title">No account. No telemetry.</h2>
+            <p class="spec-body">
+              Clipboard content is never logged to disk logs or sent over the network. Only optional read-only checks against GitHub Releases notify you of updates.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature Editorial Grid -->
+    <section class="features-section" id="app-switcher">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Two tools in one tray icon</p>
+          <h2 class="section-title">Recall snippets. Reach any open window.</h2>
+        </div>
+
+        <div class="editorial-grid">
+          <!-- Left Large Panel: App & Window Switcher -->
+          <article class="panel">
+            <p class="mono-kicker">App &amp; Window Switcher</p>
+            <h3 class="panel-title">Frecency-sorted windows, ready at 1-9.</h3>
+            <p class="panel-desc">
+              Press Ctrl+Opt+Esc for every open app and window with real icons, or Opt+Shift+Z to list only the windows of the app in front so three editor windows stay distinct. Search by name, press Enter or 1-9, or hold the hotkey and release over a row.
+            </p>
+
+            <!-- Interactive mini App Switcher preview -->
+            <div class="switcher-preview" aria-label="Interactive App Switcher demonstration">
+              <div class="switcher-search">
+                <span>Search apps...</span>
+                <span class="switcher-search-hint">Ctrl+Opt+Esc</span>
+              </div>
+              <ul class="switcher-list" id="demo-switcher-list">
+                <li class="switcher-row is-focused" tabindex="0">
+                  <span class="switcher-idx">1</span>
+                  <span class="app-badge badge-code" aria-hidden="true">VS</span>
+                  <span class="switcher-name">Code - ai-mine-specs</span>
+                  <span class="switcher-frecency">top frecency</span>
+                </li>
+                <li class="switcher-row" tabindex="0">
+                  <span class="switcher-idx">2</span>
+                  <span class="app-badge badge-code" aria-hidden="true">VS</span>
+                  <span class="switcher-name">Code - RELEASING.md - clipx</span>
+                  <span class="switcher-frecency">window 2</span>
+                </li>
+                <li class="switcher-row" tabindex="0">
+                  <span class="switcher-idx">3</span>
+                  <span class="app-badge badge-db" aria-hidden="true">DG</span>
+                  <span class="switcher-name">DataGrip - local_sqlite</span>
+                  <span class="switcher-frecency">recent</span>
+                </li>
+                <li class="switcher-row" tabindex="0">
+                  <span class="switcher-idx">4</span>
+                  <span class="app-badge badge-term" aria-hidden="true">&gt;_</span>
+                  <span class="switcher-name">iTerm2 - tmux</span>
+                  <span class="switcher-frecency">recent</span>
+                </li>
+                <li class="switcher-row" tabindex="0">
+                  <span class="switcher-idx">5</span>
+                  <span class="app-badge badge-finder" aria-hidden="true">Fi</span>
+                  <span class="switcher-name">Finder - Downloads</span>
+                  <span class="switcher-frecency">open</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 3-step Hold-to-Switch visual -->
+            <div class="hold-steps" aria-label="Hold to switch workflow">
+              <div class="hold-step">
+                <p class="hold-step-title">1. Hold hotkey</p>
+                <p class="hold-step-sub">Keep Ctrl+Opt+Esc or Opt+Shift+Z held down.</p>
+              </div>
+              <div class="hold-step">
+                <p class="hold-step-title">2. Glide to row</p>
+                <p class="hold-step-sub">Move cursor onto the window you want.</p>
+              </div>
+              <div class="hold-step hold-step-accent">
+                <p class="hold-step-title">3. Release to focus</p>
+                <p class="hold-step-sub">Switches straight away; release outside to keep open.</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right Column Stack -->
+          <div class="editorial-stack">
+            <!-- Top Panel: Pinned Sets & Named Sessions -->
+            <article class="panel" id="clipboard">
+              <p class="mono-kicker">Pinned Sets &amp; Sessions</p>
+              <h3 class="panel-title">Group snippets by project or task.</h3>
+              <p class="panel-desc">
+                Keep a permanent Favorites set alongside named sessions for deploy runbooks, prompts, or commands. Right-click any history or pinned entry to pin it straight into a session, reorder freely, label it, or mask secrets with the eye toggle.
+              </p>
+
+              <div class="session-list" aria-label="Example sessions">
+                <div class="session-row">
+                  <span class="session-name">Favorites</span>
+                  <span class="session-meta">PERMANENT &middot; 9 pinned</span>
+                </div>
+                <div class="session-row is-active">
+                  <span class="session-name">legacy-sync</span>
+                  <span class="session-meta">ACTIVE &middot; 3 pinned</span>
+                </div>
+                <div class="session-row">
+                  <span class="session-name">commands</span>
+                  <span class="session-meta">4 pinned</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Bottom Contrast Panel: Windows-only Alt+Esc Zero-UI Cycler -->
+            <article class="panel panel-dark">
+              <div>
+                <p class="mono-kicker">Windows Only &middot; Zero-UI Cycler</p>
+                <h3 class="panel-title">Step through one app's windows.</h3>
+                <p class="panel-desc">
+                  On Windows, ClipX claims Alt+Esc to cycle only the windows of the focused app instead of the whole desktop. No overlay appears and focus is never stolen. Turn it off or rebind in Settings; the reverse chord follows automatically.
+                </p>
+              </div>
+
+              <div class="dark-keys">
+                <div class="dark-key-pair">
+                  <span class="kbd-dark">Alt + Esc</span>
+                  <span class="dark-key-desc">Next window</span>
+                </div>
+                <div class="dark-key-pair">
+                  <span class="kbd-dark">Alt + Shift + Esc</span>
+                  <span class="dark-key-desc">Previous</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Clipboard Craft & Customization Strip -->
+        <div class="craft-strip" aria-label="Clipboard and customization details">
+          <div class="craft-item">
+            <h3 class="craft-heading">History up to 50 + Auto-Paste</h3>
+            <p class="craft-text">
+              Choose how many entries to retain in Settings (up to 50). Enable optional auto-paste to insert your selection directly into the active app.
+            </p>
+          </div>
+          <div class="craft-item">
+            <h3 class="craft-heading">Labels &amp; Eye-Toggle Masking</h3>
+            <p class="craft-text">
+              Give pinned snippets readable titles and hide tokens or credentials on screen with one click on the eye icon.
+            </p>
+          </div>
+          <div class="craft-item">
+            <h3 class="craft-heading">Light &amp; Dark, Resizable UI</h3>
+            <p class="craft-text">
+              Switch between Light and Dark themes and set your preferred popup width and height in Settings. Always opens near your cursor.
+            </p>
+          </div>
+          <div class="craft-item">
+            <h3 class="craft-heading">Portable JSON Export &amp; Import</h3>
+            <p class="craft-text">
+              Back up your pinned items, named sessions, and preferences to JSON and restore them on another machine in seconds.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pocket Reference Keymap -->
+    <section class="keymap-section" id="shortcuts">
+      <div class="container">
+        <div class="keymap-card">
+          <p class="mono-kicker">Pocket Reference &middot; Every Shortcut Rebindable in Settings</p>
+          <h2 class="keymap-title">Default keymap</h2>
+
+          <div class="keymap-columns">
+            <table class="keymap-table" aria-label="Clipboard shortcuts">
+              <tbody>
+                <tr>
+                  <td class="keymap-action">Open clipboard popup at cursor</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>Cmd</kbd><kbd>Space</kbd></span></td>
+                </tr>
+                <tr>
+                  <td class="keymap-action">Quick copy item or activate session</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>1</kbd><span class="kbd-sep">..</span><kbd>9</kbd></span></td>
+                </tr>
+                <tr>
+                  <td class="keymap-action">Switch Pinned / History / Sessions</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>Cmd</kbd><kbd>1</kbd><span class="kbd-sep">/</span><kbd>2</kbd><span class="kbd-sep">/</span><kbd>3</kbd></span></td>
+                </tr>
+                <tr>
+                  <td class="keymap-action">Jump straight to search box</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>Cmd</kbd><kbd>F</kbd></span></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table class="keymap-table" aria-label="App switcher and navigation shortcuts">
+              <tbody>
+                <tr>
+                  <td class="keymap-action">Open all running apps &amp; windows</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>Ctrl</kbd><kbd>Opt</kbd><kbd>Esc</kbd></span></td>
+                </tr>
+                <tr>
+                  <td class="keymap-action">Windows of current front app</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>Opt</kbd><kbd>Shift</kbd><kbd>Z</kbd></span></td>
+                </tr>
+                <tr>
+                  <td class="keymap-action">Cycle front app windows (Windows)</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>Alt</kbd><kbd>Esc</kbd></span></td>
+                </tr>
+                <tr>
+                  <td class="keymap-action">Clear search focus, then dismiss popup</td>
+                  <td class="keymap-keys"><span class="kbd-group"><kbd>Esc</kbd></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="keymap-footnote">
+            <span>First Esc clears search focus; second Esc hides the popup.</span>
+            <span>Right-click any item to pin directly to a named session.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & macOS Notes -->
+    <section class="download-section" id="download">
+      <div class="container">
+        <div class="download-rule">
+          <div>
+            <h2 class="download-title">Install ClipX v0.2.4</h2>
+            <p class="download-sub">
+              Pre-built installers on GitHub Releases for macOS, Windows, and Linux. Local SQLite storage with JSON export and import anytime.
+            </p>
+
+            <!-- macOS quarantine command with working one-click copy -->
+            <div class="quarantine-box" id="macos-notes">
+              <div class="quarantine-cmd-wrap">
+                <span class="quarantine-label">macOS quarantine fix:</span>
+                <code class="quarantine-code" id="quarantine-cmd">xattr -cr /Applications/ClipX.app</code>
+              </div>
+              <button type="button" class="copy-btn" id="copy-quarantine-btn" aria-live="polite">Copy</button>
+            </div>
+
+            <div class="macos-note">
+              <strong>macOS Accessibility note:</strong> To list individual window titles in the App Switcher, grant ClipX access under <strong>System Settings &gt; Privacy &amp; Security &gt; Accessibility</strong>, then quit and relaunch. Because releases are ad-hoc signed, remove and re-add <code>/Applications/ClipX.app</code> in that list after updating.
+            </div>
+          </div>
+
+          <div>
+            <div class="installer-grid">
+              <a href="https://github.com/adrianojlt/clipx/releases" target="_blank" rel="noopener" class="installer-card is-primary">
+                <span class="installer-os">macOS</span>
+                <span class="installer-fmt">.dmg installer -&gt;</span>
+              </a>
+              <a href="https://github.com/adrianojlt/clipx/releases" target="_blank" rel="noopener" class="installer-card">
+                <span class="installer-os">Windows</span>
+                <span class="installer-fmt">.msi installer -&gt;</span>
+              </a>
+              <a href="https://github.com/adrianojlt/clipx/releases" target="_blank" rel="noopener" class="installer-card">
+                <span class="installer-os">Linux</span>
+                <span class="installer-fmt">.AppImage / .deb -&gt;</span>
+              </a>
+            </div>
+
+            <div class="download-meta-links">
+              <a href="https://github.com/adrianojlt/clipx/releases" target="_blank" rel="noopener">View all release notes</a>
+              <a href="https://github.com/adrianojlt/clipx" target="_blank" rel="noopener">Browse source on GitHub</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">CLIPX / LOCAL CLIPBOARD MANAGER &amp; APP SWITCHER / v0.2.4</p>
+      <div class="footer-links">
+        <a href="https://github.com/adrianojlt/clipx" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/adrianojlt/clipx/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="#macos-notes">macOS Setup</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Screenshot tabs on the drafting mat
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.mat-tab'));
+      var panels = Array.prototype.slice.call(document.querySelectorAll('.shot-panel'));
+      var figLabel = document.getElementById('mat-fig-label');
+      var matCaption = document.getElementById('mat-caption');
+
+      function activateTab(tab) {
+        tabs.forEach(function (t) {
+          var selected = t === tab;
+          t.setAttribute('aria-selected', selected ? 'true' : 'false');
+          t.tabIndex = selected ? 0 : -1;
+        });
+
+        var targetId = tab.getAttribute('aria-controls');
+        panels.forEach(function (panel) {
+          panel.classList.toggle('is-active', panel.id === targetId);
+        });
+
+        if (figLabel && tab.dataset.fig) {
+          figLabel.textContent = tab.dataset.fig;
+        }
+        if (matCaption && tab.dataset.caption) {
+          matCaption.innerHTML = tab.dataset.caption;
+        }
+      }
+
+      tabs.forEach(function (tab, idx) {
+        tab.addEventListener('click', function () {
+          activateTab(tab);
+        });
+        tab.addEventListener('keydown', function (e) {
+          var nextIdx = null;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            e.preventDefault();
+            activateTab(tabs[nextIdx]);
+            tabs[nextIdx].focus();
+          }
+        });
+      });
+
+      // Interactive hover selection for mini App Switcher preview
+      var switcherRows = Array.prototype.slice.call(document.querySelectorAll('#demo-switcher-list .switcher-row'));
+      function focusRow(row) {
+        switcherRows.forEach(function (r) {
+          r.classList.toggle('is-focused', r === row);
+        });
+      }
+      switcherRows.forEach(function (row) {
+        row.addEventListener('mouseenter', function () { focusRow(row); });
+        row.addEventListener('focus', function () { focusRow(row); });
+      });
+
+      // One-click copy for macOS quarantine command
+      var copyBtn = document.getElementById('copy-quarantine-btn');
+      var cmdEl = document.getElementById('quarantine-cmd');
+      var copyTimer = null;
+
+      function markCopied() {
+        copyBtn.textContent = 'Copied';
+        copyBtn.classList.add('is-copied');
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          copyBtn.textContent = 'Copy';
+          copyBtn.classList.remove('is-copied');
+        }, 2000);
+      }
+
+      if (copyBtn && cmdEl) {
+        copyBtn.addEventListener('click', function () {
+          var text = cmdEl.textContent.trim();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied, function () {
+              fallbackCopy(text);
+            });
+          } else {
+            fallbackCopy(text);
+          }
+        });
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          markCopied();
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      // Subtle OS detection for Hero primary CTA label
+      var heroBtn = document.getElementById('hero-download-btn');
+      if (heroBtn && navigator.userAgent) {
+        var ua = navigator.userAgent.toLowerCase();
+        if (ua.indexOf('windows') !== -1) {
+          heroBtn.textContent = 'Download for Windows';
+        } else if (ua.indexOf('linux') !== -1 && ua.indexOf('android') === -1) {
+          heroBtn.textContent = 'Download for Linux';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

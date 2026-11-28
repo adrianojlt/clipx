@@ -51,6 +51,9 @@ function App() {
   const [pinMode, setPinMode] = useState("none");
   const [showPinLabel, setShowPinLabel] = useState(false);
   const [update, setUpdate] = useState(null);
+  // Bumped on every window show. The window is hidden, never unmounted, so the
+  // lists keep their scroll offset; this drives the reset effect below.
+  const [showCount, setShowCount] = useState(0);
   const pinLabelTimer = useRef(null);
   const pinChangeAtRef = useRef(0);
   const [history, setHistory] = useState([]);
@@ -251,6 +254,18 @@ function App() {
     checkForUpdates({ force: true });
   }, [checkForUpdates]);
 
+  const handleWindowShown = useCallback(() => {
+    checkForUpdates();
+    setShowCount((n) => n + 1);
+  }, [checkForUpdates]);
+
+  // Each show starts the mounted list at the top. The effect runs after the
+  // tab has rendered, so it targets whichever list is now on screen.
+  useEffect(() => {
+    const list = document.querySelector(".list");
+    if (list) list.scrollTop = 0;
+  }, [showCount]);
+
   const dismissUpdate = useCallback(async () => {
 
     const version = update?.version;
@@ -303,7 +318,7 @@ function App() {
     onClearSearch: clearSearch,
     onCopy: handleCopy,
     onActivateSession: handleActivateSession,
-    onWindowShown: checkForUpdates,
+    onWindowShown: handleWindowShown,
     onFocusApp: handleSelectApp,
   });
 
