@@ -14,22 +14,22 @@ A lightweight clipboard manager for desktop. It keeps track of text you copy so 
 ## What it does
 
 - **Background presence** - Lives in your system tray / menu bar while you work.
-- **Global hotkey** - Summon the history popup instantly with a keyboard shortcut (near your mouse cursor).
+- **Global hotkey** - Summon the history popup instantly with a keyboard shortcut (default `Option+Space` on macOS, `Ctrl+Space` on Windows and Linux), near your mouse cursor.
 - **Quick dismiss** - Press Escape to hide the popup. When the search box is focused, the first Escape clears focus and a second Escape hides the popup.
 - **Tray menu** - Open the app, change settings, or quit from the tray icon.
 - **Configurable hotkey** - Record your own keyboard shortcut to summon the popup via Settings.
 - **Pin items** - Pin frequently used entries so they stay at the top, reorder them, and give each one a custom label. Hide sensitive content with the eye toggle.
 - **Sessions** - Group pinned items into named sessions and switch between them. The Pinned tab shows only the active session's items. The default "Favorites" session is permanent.
-- **Search** - Filter both pinned items and clipboard history instantly with the search box. Press `Command+F` (configurable) to jump to the search box from anywhere in the popup.
+- **Search** - Filter both pinned items and clipboard history instantly with the search box. Press `Command+F` on macOS, `Alt+F` on Windows and Linux (configurable), to jump to the search box from anywhere in the popup.
 - **Context menus** - Right-click a history or pinned item to pin it directly to a specific session.
 - **Quick copy keys** - Press `1` through `9` to copy the Nth item in the current tab (or activate a session in the Sessions tab) without touching the mouse.
-- **App switcher** - A separate global hotkey (default `Control+Option+Esc`, configurable in Settings) opens a list of currently open apps, each with its icon. Search by name, then press Enter or `1` through `9`, or click, to focus an app.
+- **App switcher** - A separate global hotkey (default `Control+Option+Esc` on macOS, `Alt+Shift+X` on Windows and Linux, configurable in Settings) opens a list of currently open apps, each with its icon. Search by name, then press Enter or `1` through `9`, or click, to focus an app.
 - **Hold to switch** - Keep the app switcher hotkey held down, move the mouse over a row, and release: that app is focused straight away. Release with the cursor anywhere else and the list simply stays open.
-- **Windows of the app you are in** - A third hotkey (default `Option+Shift+Z`, configurable in Settings) opens the same list limited to the windows of the app in front, so three Visual Studio Code windows can be told apart without scrolling past everything else you have open. Search, Enter, `1` through `9` and hold-to-switch all work the same way.
+- **Windows of the app you are in** - A third hotkey (default `Option+Shift+Z` on macOS, `Alt+Shift+Z` on Windows and Linux, configurable in Settings) opens the same list limited to the windows of the app in front, so three Visual Studio Code windows can be told apart without scrolling past everything else you have open. Search, Enter, `1` through `9` and hold-to-switch all work the same way.
 - **Most-used apps first** - The app list is ordered by frecency, so apps you switch to often and recently sit at the top and stay within reach of the `1` through `9` keys. Usage counts are stored locally alongside the rest of your data.
 - **Cycle an app's windows** *(Windows only)* - Takes over `Alt+Esc` to step through the windows of the app you are already in, instead of every window on the desktop the way Windows does. Nothing is shown and focus is never taken: each press just moves to the next window, and `Alt+Shift+Esc` steps back through them. Turn it off in Settings to hand `Alt+Esc` back to Windows, or record a different shortcut for it; the reverse chord follows whatever you record.
 - **Configurable history size** - Choose how many entries to keep (up to 50) in Settings.
-- **Tab shortcuts** - Switch between Pinned, History, and Sessions tabs with configurable keyboard shortcuts (default Command+1 / Command+2 / Command+3).
+- **Tab shortcuts** - Switch between Pinned, History, and Sessions tabs with configurable keyboard shortcuts (default `Command+1` / `Command+2` / `Command+3` on macOS, `Alt+1` / `Alt+2` / `Alt+3` on Windows and Linux).
 - **Resizable window** - Adjust the popup width and height in Settings.
 - **Update notifications** - Checks the GitHub Releases page for a newer version and shows a title-bar badge; check manually from Settings or the tray menu. No auto-download, no clipboard data sent.
 - **Local only** - All clipboard history stays on your machine.

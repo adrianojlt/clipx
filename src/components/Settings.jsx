@@ -20,7 +20,11 @@ import { IS_MAC, IS_WINDOWS } from "../utils/shortcuts";
 import { resolveTheme, applyTheme } from "../theme";
 import "./Settings.css";
 
+// Mirror Settings::default() in settings.rs, split on macOS versus everything
+// else on both sides, so Windows and Linux never default to Mac key names.
 const TAB_MOD = IS_MAC ? "Command" : "Alt";
+const HOTKEY_DEFAULT = IS_MAC ? "Option+Space" : "Ctrl+Space";
+const OPEN_APPS_DEFAULT = IS_MAC ? "Control+Option+Esc" : "Alt+Shift+X";
 
 // Mirrors default_cycle_windows_hotkey() in settings.rs: the window cycler only
 // has a Windows implementation, so it is left unbound elsewhere. The condition
@@ -29,7 +33,7 @@ const TAB_MOD = IS_MAC ? "Command" : "Alt";
 const CYCLE_WINDOWS_DEFAULT = IS_WINDOWS ? "Alt+Esc" : "";
 
 // Mirrors default_active_app_windows_hotkey() in settings.rs.
-const ACTIVE_APP_WINDOWS_DEFAULT = "Option+Shift+Z";
+const ACTIVE_APP_WINDOWS_DEFAULT = IS_MAC ? "Option+Shift+Z" : "Alt+Shift+Z";
 
 // Mirrors reverse_hotkey() in settings.rs. The cycler holds this chord too and
 // steps the other way with it, so the hint has to be able to name it; there is
@@ -50,6 +54,11 @@ const SYM = {
   Shift: "⇧", Space: "␣", Enter: "⏎", Escape: "⎋", Tab: "⇥",
   ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
 };
+
+// Off macOS the modifiers show as plain names with no Mac glyphs, and a chord
+// stored with Mac names shows the key actually pressed there.
+const MAC_MODIFIERS = new Set(["Command", "Ctrl", "Control", "Option", "Alt", "Shift"]);
+const PLAIN_NAME = { Option: "Alt", Control: "Ctrl" };
 
 const KeyboardIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
@@ -82,8 +91,8 @@ function KeyChips({ value }) {
         <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           {i > 0 && <span className="kbd-plus">+</span>}
           <span className="kbd">
-            {SYM[p] && <span className="kbd-sym">{SYM[p]}</span>}
-            <span className="kbd-name">{p}</span>
+            {SYM[p] && (IS_MAC || !MAC_MODIFIERS.has(p)) && <span className="kbd-sym">{SYM[p]}</span>}
+            <span className="kbd-name">{IS_MAC ? p : PLAIN_NAME[p] || p}</span>
           </span>
         </span>
       ))}
@@ -121,7 +130,7 @@ function HotkeyField({ label, hint, value, onChange, disabled = false, onReset =
 
       if (mainModifiers.has("Meta")) parts.push("Command");
       if (mainModifiers.has("Control")) parts.push("Ctrl");
-      if (mainModifiers.has("Alt")) parts.push("Option");
+      if (mainModifiers.has("Alt")) parts.push(IS_MAC ? "Option" : "Alt");
       if (mainModifiers.has("Shift")) parts.push("Shift");
 
       if (mainKey) parts.push(formatKey(mainKey));
@@ -691,7 +700,7 @@ function Settings() {
 
   const [s, setS] = useState({
     hotkey: "",
-    openAppsHotkey: "Control+Option+Esc",
+    openAppsHotkey: OPEN_APPS_DEFAULT,
     activeAppWindowsHotkey: ACTIVE_APP_WINDOWS_DEFAULT,
     cycleWindowsHotkey: CYCLE_WINDOWS_DEFAULT,
     cycleWindowsEnabled: IS_WINDOWS,
@@ -754,8 +763,8 @@ function Settings() {
       }
     };
     const [hotkey, openApps, activeAppWindows, cycleWindows, cycleWindowsOn, pinned, history, sessions, find, limit, width, height, theme, checkUpdates, autoPaste] = await Promise.all([
-      safeGet("hotkey", "Option+Space"),
-      safeGet("open_apps_hotkey", "Control+Option+Esc"),
+      safeGet("hotkey", HOTKEY_DEFAULT),
+      safeGet("open_apps_hotkey", OPEN_APPS_DEFAULT),
       safeGet("active_app_windows_hotkey", ACTIVE_APP_WINDOWS_DEFAULT),
       safeGet("cycle_windows_hotkey", CYCLE_WINDOWS_DEFAULT),
       safeGet("cycle_windows_enabled", IS_WINDOWS, (v) => v === "true"),

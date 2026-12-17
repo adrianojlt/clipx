@@ -40,7 +40,7 @@ fn default_theme() -> String {
 /// The open-apps popup scoped to the app in front: the same list, showing only
 /// that app's own windows.
 fn default_active_app_windows_hotkey() -> String {
-    "Option+Shift+Z".to_string()
+    if cfg!(target_os = "macos") { "Option+Shift+Z" } else { "Alt+Shift+Z" }.to_string()
 }
 
 /// Alt+Esc on Windows, the shortcut the window cycler replaces: the OS cycles
@@ -73,9 +73,12 @@ fn default_true() -> bool {
 
 impl Default for Settings {
     fn default() -> Self {
-        let tab_mod = if cfg!(target_os = "windows") { "Alt" } else { "Command" };
+        // Split on macOS versus everything else, matching IS_MAC in the frontend,
+        // so Windows and Linux never default to Mac key names.
+        let mac = cfg!(target_os = "macos");
+        let tab_mod = if mac { "Command" } else { "Alt" };
         Self {
-            hotkey: "Option+Space".to_string(),
+            hotkey: if mac { "Option+Space" } else { "Ctrl+Space" }.to_string(),
             history_limit: 20,
             window_width: 600.0,
             window_height: 700.0,
@@ -83,7 +86,7 @@ impl Default for Settings {
             tab_shortcut_history: format!("{tab_mod}+2"),
             tab_shortcut_sessions: format!("{tab_mod}+3"),
             tab_shortcut_find: format!("{tab_mod}+F"),
-            open_apps_hotkey: "Control+Option+Esc".to_string(),
+            open_apps_hotkey: if mac { "Control+Option+Esc" } else { "Alt+Shift+X" }.to_string(),
             active_app_windows_hotkey: default_active_app_windows_hotkey(),
             cycle_windows_hotkey: default_cycle_windows_hotkey(),
             cycle_windows_enabled: default_cycle_windows_enabled(),
@@ -406,14 +409,40 @@ mod tests {
 
     #[test]
     fn open_apps_hotkey_default_present_and_missing() {
-        assert_eq!(Settings::default().open_apps_hotkey, "Control+Option+Esc");
 
         let mut present = HashMap::new();
         present.insert("open_apps_hotkey".to_string(), "Control+Shift+A".to_string());
         assert_eq!(Settings::from_map(present).open_apps_hotkey, "Control+Shift+A");
 
         let missing = HashMap::new();
-        assert_eq!(Settings::from_map(missing).open_apps_hotkey, "Control+Option+Esc");
+        assert_eq!(Settings::from_map(missing).open_apps_hotkey, Settings::default().open_apps_hotkey);
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn default_shortcuts_on_macos() {
+        let s = Settings::default();
+        assert_eq!(s.hotkey, "Option+Space");
+        assert_eq!(s.open_apps_hotkey, "Control+Option+Esc");
+        assert_eq!(s.active_app_windows_hotkey, "Option+Shift+Z");
+        assert_eq!(s.tab_shortcut_pinned, "Command+1");
+        assert_eq!(s.tab_shortcut_find, "Command+F");
+    }
+
+    #[test]
+    #[cfg(not(target_os = "macos"))]
+    fn default_shortcuts_off_macos_use_no_mac_key_names() {
+        let s = Settings::default();
+        assert_eq!(s.hotkey, "Ctrl+Space");
+        assert_eq!(s.open_apps_hotkey, "Alt+Shift+X");
+        assert_eq!(s.active_app_windows_hotkey, "Alt+Shift+Z");
+        assert_eq!(s.tab_shortcut_pinned, "Alt+1");
+        assert_eq!(s.tab_shortcut_history, "Alt+2");
+        assert_eq!(s.tab_shortcut_sessions, "Alt+3");
+        assert_eq!(s.tab_shortcut_find, "Alt+F");
+        for chord in [&s.hotkey, &s.open_apps_hotkey, &s.active_app_windows_hotkey, &s.tab_shortcut_find] {
+            assert!(!chord.contains("Option") && !chord.contains("Command"), "{chord}");
+        }
     }
 
     #[test]

@@ -22,6 +22,7 @@ fn matches(shortcut: &Shortcut, configured: &str) -> bool {
 }
 
 pub(crate) fn shortcut_handler(app: &tauri::AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
+    log::info!("DBG handler {:?} {:?}", shortcut, event.state());
 
     // ignore key-up events
     if event.state() != ShortcutState::Pressed {
@@ -100,8 +101,10 @@ pub(crate) fn shortcut_handler(app: &tauri::AppHandle, shortcut: &Shortcut, even
     };
 
     let Ok(cursor) = app.cursor_position() else {
+        log::info!("DBG no cursor");
         return;
     };
+    log::info!("DBG showing at {:?}", cursor);
 
     let monitor = monitor_under_point(&win, cursor.x as i32, cursor.y as i32);
 
