@@ -63,6 +63,7 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Build and release
+        id: tauri-build
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -74,3 +75,15 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Package and upload Windows portable zip
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_VERSION: ${{ steps.tauri-build.outputs.appVersion }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $zipName = "ClipX_${env:APP_VERSION}_x64-portable.zip"
+          Compress-Archive -Path "src-tauri/target/release/ClipX.exe" -DestinationPath $zipName -Force
+          gh release upload $env:TAG_NAME $zipName --clobber

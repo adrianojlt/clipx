@@ -36,7 +36,7 @@ A lightweight clipboard manager for desktop. It keeps track of text you copy so 
 
 ## Download
 
-Pre-built installers for macOS, Windows, and Linux are available on the [Releases](../../releases) page.
+Pre-built installers for macOS, Windows, and Linux are available on the [Releases](../../releases) page. On Windows, a portable `.zip` (`ClipX_<version>_x64-portable.zip`) is also provided: extract `ClipX.exe` anywhere and run it without installation or administrator rights (uses the system Microsoft Edge WebView2 Runtime and stores data in `%APPDATA%`).
 
 > **macOS note:** If you see "ClipX is damaged and can't be opened", run this in Terminal after installing:
 >
