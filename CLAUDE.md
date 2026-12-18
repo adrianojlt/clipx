@@ -10,6 +10,7 @@ A global hotkey triggers a popup window near the mouse cursor showing clipboard 
 - Frontend: JavaScript (React + Vite)
 - Storage: SQLite (via rusqlite crate, bundled)
 - Package manager: pnpm (never use npm)
+- Run the app in development with `pnpm tauri:dev`, never bare `pnpm tauri dev`: the bare command uses the release identifier and opens the user's real database and settings.
 
 ## Key Conventions
 - Always use async/await, never .then()

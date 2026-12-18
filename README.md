@@ -50,7 +50,7 @@ Pre-built installers for macOS, Windows, and Linux are available on the [Release
 >
 > The grant is tied to the binary, not to the app name, so it does not carry across builds:
 >
-> - The development binary (`pnpm tauri dev`) and the installed `/Applications/ClipX.app` are separate identities. Granting one does nothing for the other, which is why window lists can work in development and not in the installed app.
+> - The development binary (`pnpm tauri:dev`) and the installed `/Applications/ClipX.app` are separate identities. Granting one does nothing for the other, which is why window lists can work in development and not in the installed app.
 > - Release builds are ad-hoc signed (no Apple Developer ID), so macOS identifies them by their code hash. That hash changes with every release, which invalidates the grant on each update even though the toggle in System Settings can still look enabled.
 >
 > After installing a new version, remove the existing ClipX entry from the Accessibility list, add `/Applications/ClipX.app` again, and relaunch. Signing releases with an Apple Developer ID would give the app a stable identity and remove this step, and is the intended fix once a certificate is available.
@@ -129,10 +129,18 @@ See [RELEASING.md](./RELEASING.md) for the release checklist, including the mand
 ## Running in development
 
 ```bash
-pnpm tauri dev
+pnpm tauri:dev
 ```
 
 This starts the app with live reload for both the frontend and the Rust backend.
+
+The development build runs under its own identifier, `com.adriano.clipx.dev`, so its database, settings and logs live in a separate folder and never touch the installed app's data:
+
+- macOS: `~/Library/Application Support/com.adriano.clipx.dev`
+- Windows: `%APPDATA%\com.adriano.clipx.dev`
+- Linux: `~/.local/share/com.adriano.clipx.dev`
+
+It can run alongside the installed app. Both start with the same default global shortcuts, so whichever starts second cannot register them: change the development build's shortcuts in its own Settings.
 
 ## Building for production
 
