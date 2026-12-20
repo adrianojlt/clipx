@@ -9,6 +9,7 @@ import {
 } from "../services/clipboardService";
 import { useDragReorder } from "../hooks/useDragReorder";
 import PinnedItem from "./PinnedItem";
+import { useListSelection } from "../hooks/useListSelection";
 
 export default function PinnedTab({
   pinned,
@@ -16,6 +17,7 @@ export default function PinnedTab({
   setPinnedSearch,
   pinnedSearchRef,
   currentClipboard,
+  showCount,
   sessions,
   onCopy,
   onDataChanged,
@@ -41,6 +43,14 @@ export default function PinnedTab({
       item.content.toLowerCase().includes(pinnedSearch.toLowerCase()) ||
       item.description.toLowerCase().includes(pinnedSearch.toLowerCase())
   );
+
+  // Indexes the rendered list (local drag order), not App's `pinned`.
+  const { selectedIndex, handleKeyDown } = useListSelection({
+    items: filteredItems,
+    search: pinnedSearch,
+    showCount,
+    onPick: onCopy,
+  });
 
   const handleUnpin = async (id) => {
     try {
@@ -95,7 +105,9 @@ export default function PinnedTab({
             if (e.key === "Escape") {
               e.stopPropagation();
               e.target.blur();
+              return;
             }
+            handleKeyDown(e);
           }}
         />
       </div>
@@ -107,6 +119,7 @@ export default function PinnedTab({
             index={index + 1}
             item={item}
             isCurrentClipboard={item.content === currentClipboard}
+            isSelected={index === selectedIndex}
             isDragging={draggingId === item.id}
             dragIndicator={dragIndicator}
             sessions={sessions}

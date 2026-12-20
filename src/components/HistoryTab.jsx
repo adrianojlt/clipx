@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { pinItem, deleteHistoryItem, pinItemToSession, logError } from "../services/clipboardService";
 import HistoryItem from "./HistoryItem";
+import { useListSelection } from "../hooks/useListSelection";
 
 export default function HistoryTab({
   history,
@@ -8,6 +9,7 @@ export default function HistoryTab({
   setHistorySearch,
   historySearchRef,
   currentClipboard,
+  showCount,
   pinnedSet,
   pinnedHiddenSet,
   sessions,
@@ -19,6 +21,13 @@ export default function HistoryTab({
   const filteredHistory = history.filter((item) =>
     item.content.toLowerCase().includes(historySearch.toLowerCase())
   );
+
+  const { selectedIndex, handleKeyDown } = useListSelection({
+    items: filteredHistory,
+    search: historySearch,
+    showCount,
+    onPick: onCopy,
+  });
 
   const handlePin = async (content) => {
     try {
@@ -65,7 +74,9 @@ export default function HistoryTab({
             if (e.key === "Escape") {
               e.stopPropagation();
               e.target.blur();
+              return;
             }
+            handleKeyDown(e);
           }}
         />
       </div>
@@ -77,6 +88,7 @@ export default function HistoryTab({
             index={index + 1}
             item={item}
             isCurrentClipboard={item.content === currentClipboard}
+            isSelected={index === selectedIndex}
             isPinned={pinnedSet.has(item.content)}
             isHidden={pinnedHiddenSet.has(item.content)}
             confirmDeleteId={confirmDeleteHistoryId}

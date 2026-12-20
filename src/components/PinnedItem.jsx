@@ -7,6 +7,7 @@ export default function PinnedItem({
   item,
   index,
   isCurrentClipboard,
+  isSelected,
   isDragging,
   dragIndicator,
   sessions,
@@ -30,6 +31,10 @@ export default function PinnedItem({
     setEditValue(item.description);
   }, [item.description]);
 
+  useEffect(() => {
+    if (isSelected) itemRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isSelected]);
+
   return (
     <>
     <div data-id={item.id} className={`item-wrapper${isDragging ? " dragging" : ""}`}>
@@ -38,8 +43,8 @@ export default function PinnedItem({
       )}
       <div
         ref={itemRef}
-        className={`item${isCurrentClipboard ? " current-clipboard" : ""}`}
-        onClick={() => onCopy(item.content)}
+        className={`item${isCurrentClipboard ? " current-clipboard" : ""}${isSelected ? " selected" : ""}`}
+        onClick={(e) => onCopy(item.content, e.altKey)}
         onMouseDown={(e) => { if (e.button === 2) e.preventDefault(); }}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

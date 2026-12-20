@@ -17,6 +17,9 @@ export function useAppEvents({
   tabShortcutHistory,
   tabShortcutSessions,
   tabShortcutFind,
+  setPinnedSearch,
+  setHistorySearch,
+  setSessionsSearch,
   filteredApps,
   filteredPinned,
   filteredHistory,
@@ -193,6 +196,39 @@ export function useAppEvents({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mode, tabShortcutFind, activeTab, pinnedSearchRef, historySearchRef, sessionsSearchRef]);
+
+  // Type to search: a printable key pressed outside a text field starts a
+  // search in the active tab. `1`-`9` stay quick copy keys, and a key with a
+  // modifier is left to the shortcuts. The character is appended by hand rather
+  // than left to the browser after the focus moves, which engines do not agree on.
+  useEffect(() => {
+    const onKey = (e) => {
+
+      if (mode !== "clipboard") return;
+
+      const tag = e.target.tagName;
+
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.key.length !== 1 || e.key === " " || /[1-9]/.test(e.key)) return;
+
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const [ref, setSearch] =
+        activeTab === "pinned"
+          ? [pinnedSearchRef, setPinnedSearch]
+          : activeTab === "sessions"
+          ? [sessionsSearchRef, setSessionsSearch]
+          : [historySearchRef, setHistorySearch];
+
+      e.preventDefault();
+      setSearch((s) => s + e.key);
+      ref.current?.focus();
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, activeTab, pinnedSearchRef, historySearchRef, sessionsSearchRef, setPinnedSearch, setHistorySearch, setSessionsSearch]);
 
   useEffect(() => {
 

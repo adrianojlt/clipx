@@ -1,6 +1,6 @@
 [package]
 name = "clipx-scaffold"
-version = "0.2.8"
+version = "0.2.9"
 description = "Desktop clipboard manager with history and pinned items"
 authors = ["adrianojlt"]
 license = "MIT"
@@ -46,6 +46,8 @@ windows = { version = "0.61", features = [
     # Toolhelp process snapshot: process names for windows whose owning process
     # cannot be opened.
     "Win32_System_Diagnostics_ToolHelp",
+    # GetAsyncKeyState, to hold the paste chord until Alt is released.
+    "Win32_UI_Input_KeyboardAndMouse",
 ] }
 
 # Synthetic Ctrl+V / Cmd+V for pasting a selected item into the app in front.

@@ -8,8 +8,9 @@ export const getGlobalPinned = () => invoke("get_global_pinned");
 
 export const getClipboard = () => invoke("get_clipboard");
 
-// No-op unless the auto_paste setting is on.
-export const pasteIntoActiveApp = () => invoke("paste_into_active_app");
+// Pastes when the auto_paste setting is on, or when it is off and `invert` is
+// set (the pick was made with Alt / Option held). No-op otherwise.
+export const pasteIntoActiveApp = (invert = false) => invoke("paste_into_active_app", { invert });
 
 export const getSetting = (key) => invoke("get_setting", { key });
 

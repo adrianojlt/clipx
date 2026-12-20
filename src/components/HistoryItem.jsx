@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import ContextMenu from "./ContextMenu";
 import { useItemTooltip } from "../hooks/useItemTooltip";
 import { useContextMenu } from "../hooks/useContextMenu";
@@ -7,6 +7,7 @@ export default function HistoryItem({
   item,
   index,
   isCurrentClipboard,
+  isSelected,
   isPinned,
   isHidden,
   confirmDeleteId,
@@ -24,13 +25,17 @@ export default function HistoryItem({
   const { handleMouseEnter, handleMouseLeave, tooltipPortal } = useItemTooltip(itemRef, item.content);
   const { contextMenu, setContextMenu, onContextMenu } = useContextMenu(sessionOptions);
 
+  useEffect(() => {
+    if (isSelected) itemRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isSelected]);
+
   return (
     <>
     <div
       ref={itemRef}
-      className={`item${isCurrentClipboard ? " current-clipboard" : ""}`}
+      className={`item${isCurrentClipboard ? " current-clipboard" : ""}${isSelected ? " selected" : ""}`}
       style={{ position: "relative" }}
-      onClick={() => onCopy(item.content)}
+      onClick={(e) => onCopy(item.content, e.altKey)}
       onMouseDown={(e) => { if (e.button === 2) e.preventDefault(); }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

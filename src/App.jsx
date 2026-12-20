@@ -182,14 +182,16 @@ function App() {
     setAppsSearch("");
   }, []);
 
-  const handleCopy = useCallback(async (text) => {
+  // `invertPaste` is true for a pick made with Alt (Option on macOS) held: it
+  // flips the auto_paste setting for this pick, decided in the backend.
+  const handleCopy = useCallback(async (text, invertPaste = false) => {
     await writeText(text);
     // Keep the window open when pinned; only auto-hide in the unpinned popup mode.
     // Pasting is tied to the hide: in a pinned mode ClipX keeps focus, and the
     // paste would land in ClipX itself.
     if (pinMode === "none") {
       await getCurrentWindow().hide();
-      await pasteIntoActiveApp();
+      await pasteIntoActiveApp(invertPaste);
     }
   }, [pinMode]);
 
@@ -302,6 +304,9 @@ function App() {
     tabShortcutHistory,
     tabShortcutSessions,
     tabShortcutFind,
+    setPinnedSearch,
+    setHistorySearch,
+    setSessionsSearch,
     filteredApps,
     filteredPinned,
     filteredHistory,
@@ -461,6 +466,7 @@ function App() {
           setPinnedSearch={setPinnedSearch}
           pinnedSearchRef={pinnedSearchRef}
           currentClipboard={currentClipboard}
+          showCount={showCount}
           sessions={sessions}
           onCopy={handleCopy}
           onDataChanged={loadData}
@@ -473,6 +479,7 @@ function App() {
           setHistorySearch={setHistorySearch}
           historySearchRef={historySearchRef}
           currentClipboard={currentClipboard}
+          showCount={showCount}
           pinnedSet={pinnedSet}
           pinnedHiddenSet={pinnedHiddenSet}
           sessions={sessions}
