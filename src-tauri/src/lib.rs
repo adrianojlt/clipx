@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::Connection;
 use tauri::{
-    menu::{Menu, MenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
     AppHandle, Emitter, Manager,
 };
@@ -31,6 +31,10 @@ pub struct AppState {
     pub(crate) shutdown: Arc<AtomicBool>,
     pub(crate) monitor_handles: Mutex<Option<(std::thread::JoinHandle<()>, std::thread::JoinHandle<()>)>>,
     pub(crate) monitor_tx: Mutex<Option<std::sync::mpsc::Sender<String>>>,
+    // In memory only: every start records.
+    pub(crate) recording_paused: Arc<AtomicBool>,
+    // Kept so a pause toggled from the popup can update the tray check mark.
+    pub(crate) pause_menu_item: Mutex<Option<CheckMenuItem<tauri::Wry>>>,
 }
 
 #[derive(serde::Serialize, Clone)]
@@ -119,6 +123,8 @@ pub fn run() {
             commands::pinned::reorder_pinned,
             commands::pinned::toggle_pinned_hidden,
             commands::clipboard::get_clipboard,
+            commands::recording::get_recording_paused,
+            commands::recording::set_recording_paused,
             commands::paste::paste_into_active_app,
             commands::logging::log_frontend_error,
             commands::sessions::get_sessions,
@@ -244,6 +250,8 @@ fn init_app_state(app: &mut tauri::App) -> Result<(), AppError> {
         shutdown: Arc::new(AtomicBool::new(false)),
         monitor_handles: Mutex::new(None),
         monitor_tx: Mutex::new(None),
+        recording_paused: Arc::new(AtomicBool::new(false)),
+        pause_menu_item: Mutex::new(None),
     });
 
     Ok(())
@@ -329,12 +337,18 @@ fn build_tray(app: &tauri::App) -> Result<(), AppError> {
         .map_err(|e| AppError::Window(e.to_string()))?;
     let clear_i = MenuItem::with_id(app, "clear_history", "Clear History", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
+    let pause_i = CheckMenuItem::with_id(app, "pause_recording", "Pause Recording", true, false, None::<&str>)
+        .map_err(|e| AppError::Window(e.to_string()))?;
     let sep = tauri::menu::PredefinedMenuItem::separator(app)
         .map_err(|e| AppError::Window(e.to_string()))?;
     let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
-    let menu = Menu::with_items(app, &[&open_i, &settings_i, &about_i, &check_i, &clear_i, &sep, &quit_i])
+    let menu = Menu::with_items(app, &[&open_i, &settings_i, &about_i, &check_i, &pause_i, &clear_i, &sep, &quit_i])
         .map_err(|e| AppError::Window(e.to_string()))?;
+
+    if let Ok(mut guard) = app.state::<AppState>().pause_menu_item.lock() {
+        *guard = Some(pause_i.clone());
+    }
 
     TrayIconBuilder::new()
         .icon(tauri::include_image!("icons/32x32.png"))
@@ -349,6 +363,12 @@ fn build_tray(app: &tauri::App) -> Result<(), AppError> {
                 let _ = app.emit("check-updates-requested", ());
             }
             "clear_history" => crate::commands::clipboard::confirm_clear_history(app),
+            // The menu flips its own check mark on click; the flag is the
+            // source of truth, so toggle that and set the mark from it.
+            "pause_recording" => {
+                let paused = app.state::<AppState>().recording_paused.load(Ordering::SeqCst);
+                crate::commands::recording::apply_recording_paused(app, !paused);
+            }
             "quit" => app.exit(0),
             _ => {}
         })

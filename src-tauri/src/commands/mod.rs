@@ -4,6 +4,7 @@ pub mod cursor;
 pub mod logging;
 pub mod paste;
 pub mod pinned;
+pub mod recording;
 pub mod sessions;
 pub mod settings;
 pub mod transfer;

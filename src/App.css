@@ -88,9 +88,45 @@
   background: var(--app-accent);
 }
 
+/* Right after the pin, same size and style, also out of the flex flow. */
+.pause-btn {
+  position: absolute;
+  left: 2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  background: transparent;
+  border: none;
+  color: var(--app-text-dim);
+  cursor: pointer;
+  border-radius: 4px;
+  line-height: 0;
+}
+
+.pause-btn:hover {
+  color: var(--app-text);
+  background: var(--app-surface-hover);
+}
+
+.pause-icon {
+  display: block;
+}
+
+.pause-btn--paused,
+.pause-btn--paused:hover {
+  color: var(--app-accent);
+}
+
+.pause-btn--paused .pause-icon {
+  fill: currentColor;
+}
+
 .pin-label {
   position: absolute;
-  left: 2.1rem;
+  left: 3.5rem;
   top: 50%;
   transform: translateY(-50%);
   font-size: 0.75rem;
@@ -102,6 +138,23 @@
 }
 
 .pin-label--visible {
+  opacity: 1;
+}
+
+.recording-paused-label {
+  position: absolute;
+  left: 3.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--app-accent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.recording-paused-label--visible {
   opacity: 1;
 }
 

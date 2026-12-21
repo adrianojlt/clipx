@@ -8,6 +8,10 @@ export const getGlobalPinned = () => invoke("get_global_pinned");
 
 export const getClipboard = () => invoke("get_clipboard");
 
+export const getRecordingPaused = () => invoke("get_recording_paused");
+
+export const setRecordingPaused = (paused) => invoke("set_recording_paused", { paused });
+
 // Pastes when the auto_paste setting is on, or when it is off and `invert` is
 // set (the pick was made with Alt / Option held). No-op otherwise.
 export const pasteIntoActiveApp = (invert = false) => invoke("paste_into_active_app", { invert });

@@ -33,6 +33,8 @@ export function useAppEvents({
   onLoadHistory,
   onLoadClipboard,
   onLoadTabShortcuts,
+  onLoadRecordingPaused,
+  onSetRecordingPaused,
   onClearSearch,
   onCopy,
   onActivateSession,
@@ -44,6 +46,7 @@ export function useAppEvents({
   useEffect(() => {
     onLoadData();
     onLoadTabShortcuts();
+    onLoadRecordingPaused();
 
     const retryTimer = setTimeout(() => onLoadData(), 500);
 
@@ -121,6 +124,15 @@ export function useAppEvents({
       if (cancelled) { u4(); return; }
 
       unlisteners.push(u4);
+
+      // The tray can toggle the pause while the popup is open.
+      const u5 = await listen(EVENTS.RECORDING_PAUSED_CHANGED, (event) => {
+        onSetRecordingPaused(event.payload === true);
+      });
+
+      if (cancelled) { u5(); return; }
+
+      unlisteners.push(u5);
     };
 
     setupListeners();
@@ -130,7 +142,7 @@ export function useAppEvents({
       clearTimeout(retryTimer);
       unlisteners.forEach((fn) => fn());
     };
-  }, [onLoadData, onLoadApps, onLoadHistory, onLoadClipboard, onLoadTabShortcuts, onClearSearch, onSetMode, onSetAppScope, onWindowShown, holdToSelect, appsSearchRef]);
+  }, [onLoadData, onLoadApps, onLoadHistory, onLoadClipboard, onLoadTabShortcuts, onLoadRecordingPaused, onSetRecordingPaused, onClearSearch, onSetMode, onSetAppScope, onWindowShown, holdToSelect, appsSearchRef]);
 
   useEffect(() => {
     const onKey = async (e) => {

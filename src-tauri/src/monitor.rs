@@ -13,6 +13,7 @@ pub fn start_clipboard_monitor(app: AppHandle) {
 
     let state = app.state::<AppState>();
     let shutdown = state.shutdown.clone();
+    let paused = state.recording_paused.clone();
 
     {
         if let Ok(mut guard) = state.monitor_tx.lock() {
@@ -48,7 +49,14 @@ pub fn start_clipboard_monitor(app: AppHandle) {
                 continue;
             }
 
+            // `last_text` is still updated while paused, so a copy made during
+            // the pause equals it on resume and is not recorded then either.
             last_text = text.clone();
+
+            if paused.load(Ordering::SeqCst) {
+                continue;
+            }
+
             let _ = tx_poll.send(text);
         }
     });

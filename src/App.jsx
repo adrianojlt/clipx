@@ -7,6 +7,8 @@ import {
   getGlobalPinned,
   getSessions,
   getClipboard,
+  getRecordingPaused,
+  setRecordingPaused as setRecordingPausedCommand,
   pasteIntoActiveApp,
   getSetting,
   setSetting,
@@ -50,6 +52,8 @@ function App() {
   // pinMode: 'none' | 'always-on-top' | 'soft'. Ephemeral, resets on restart.
   const [pinMode, setPinMode] = useState("none");
   const [showPinLabel, setShowPinLabel] = useState(false);
+  // Mirrors the backend flag, which the tray can also change.
+  const [recordingPaused, setRecordingPaused] = useState(false);
   const [update, setUpdate] = useState(null);
   // Bumped on every window show. The window is hidden, never unmounted, so the
   // lists keep their scroll offset; this drives the reset effect below.
@@ -164,6 +168,23 @@ function App() {
       await logError("warn", `Failed to load tab shortcuts: ${e}`);
     }
   }, []);
+
+  const loadRecordingPaused = useCallback(async () => {
+    try {
+      setRecordingPaused(await getRecordingPaused());
+    } catch (e) {
+      await logError("warn", `Failed to load recording state: ${e}`);
+    }
+  }, []);
+
+  const toggleRecordingPaused = useCallback(async () => {
+    try {
+      await setRecordingPausedCommand(!recordingPaused);
+      setRecordingPaused(!recordingPaused);
+    } catch (e) {
+      await logError("error", `Failed to toggle recording: ${e}`);
+    }
+  }, [recordingPaused]);
 
   const loadApps = useCallback(async () => {
     try {
@@ -320,6 +341,8 @@ function App() {
     onLoadHistory: loadHistory,
     onLoadClipboard: loadClipboard,
     onLoadTabShortcuts: loadTabShortcuts,
+    onLoadRecordingPaused: loadRecordingPaused,
+    onSetRecordingPaused: setRecordingPaused,
     onClearSearch: clearSearch,
     onCopy: handleCopy,
     onActivateSession: handleActivateSession,
@@ -400,8 +423,43 @@ function App() {
           </svg>
           {pinMode === "soft" && <span className="pin-indicator" />}
         </button>
+        <button
+          type="button"
+          className={`pause-btn ${recordingPaused ? "pause-btn--paused" : ""}`}
+          title={recordingPaused ? "Recording paused - click to resume" : "Pause recording"}
+          aria-pressed={recordingPaused}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={toggleRecordingPaused}
+        >
+          <svg
+            className="pause-icon"
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {recordingPaused ? (
+              <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" />
+            ) : (
+              <>
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </>
+            )}
+          </svg>
+        </button>
         <span className={`pin-label ${showPinLabel ? "pin-label--visible" : ""}`}>
           {PIN_LABELS[pinMode]}
+        </span>
+        {/* Same spot as the pin label, so it steps aside while that one flashes. */}
+        <span
+          className={`recording-paused-label ${recordingPaused && !showPinLabel ? "recording-paused-label--visible" : ""}`}
+        >
+          Recording paused
         </span>
         <img src="/icon.png" alt="ClipX" className="app-icon" />
         <h1>ClipX</h1>
