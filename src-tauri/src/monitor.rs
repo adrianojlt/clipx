@@ -5,7 +5,7 @@ use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
-const EVENT_CLIPBOARD_CHANGED: &str = "clipboard-changed";
+pub(crate) const EVENT_CLIPBOARD_CHANGED: &str = "clipboard-changed";
 
 pub fn start_clipboard_monitor(app: AppHandle) {
 

@@ -327,11 +327,13 @@ fn build_tray(app: &tauri::App) -> Result<(), AppError> {
         .map_err(|e| AppError::Window(e.to_string()))?;
     let check_i = MenuItem::with_id(app, "check_updates", "Check for Updates", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
+    let clear_i = MenuItem::with_id(app, "clear_history", "Clear History", true, None::<&str>)
+        .map_err(|e| AppError::Window(e.to_string()))?;
     let sep = tauri::menu::PredefinedMenuItem::separator(app)
         .map_err(|e| AppError::Window(e.to_string()))?;
     let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
-    let menu = Menu::with_items(app, &[&open_i, &settings_i, &about_i, &check_i, &sep, &quit_i])
+    let menu = Menu::with_items(app, &[&open_i, &settings_i, &about_i, &check_i, &clear_i, &sep, &quit_i])
         .map_err(|e| AppError::Window(e.to_string()))?;
 
     TrayIconBuilder::new()
@@ -346,6 +348,7 @@ fn build_tray(app: &tauri::App) -> Result<(), AppError> {
                 show_window(app, "settings");
                 let _ = app.emit("check-updates-requested", ());
             }
+            "clear_history" => crate::commands::clipboard::confirm_clear_history(app),
             "quit" => app.exit(0),
             _ => {}
         })
