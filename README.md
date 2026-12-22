@@ -91,6 +91,24 @@ Format code with Prettier:
 pnpm format
 ```
 
+Check the Prettier formatting without changing files:
+
+```bash
+pnpm format:check
+```
+
+Format the Rust code:
+
+```bash
+cargo fmt --manifest-path src-tauri/Cargo.toml
+```
+
+Check the Rust formatting without changing files:
+
+```bash
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+```
+
 ## Troubleshooting
 
 If something goes wrong, check the log file for details.
