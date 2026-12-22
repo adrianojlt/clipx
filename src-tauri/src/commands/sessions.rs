@@ -16,7 +16,6 @@ fn row_to_session(row: &rusqlite::Row) -> rusqlite::Result<Session> {
 
 #[tauri::command]
 pub fn get_sessions(state: State<AppState>) -> Result<Vec<Session>, AppError> {
-
     let conn = lock_db(&state)?;
 
     let mut stmt = conn.prepare(
@@ -34,8 +33,10 @@ pub fn get_sessions(state: State<AppState>) -> Result<Vec<Session>, AppError> {
     Ok(items)
 }
 
-pub(crate) fn create_session_impl(conn: &rusqlite::Connection, name: &str) -> Result<Session, AppError> {
-
+pub(crate) fn create_session_impl(
+    conn: &rusqlite::Connection,
+    name: &str,
+) -> Result<Session, AppError> {
     if name.trim().is_empty() {
         return Err(AppError::Validation("Session name cannot be empty".into()));
     }
@@ -79,8 +80,10 @@ pub fn create_session(name: String, state: State<AppState>) -> Result<Session, A
     create_session_impl(&conn, &name)
 }
 
-pub(crate) fn delete_session_impl(conn: &mut rusqlite::Connection, id: i64) -> Result<(), AppError> {
-
+pub(crate) fn delete_session_impl(
+    conn: &mut rusqlite::Connection,
+    id: i64,
+) -> Result<(), AppError> {
     if id <= 0 {
         return Err(AppError::Validation("Invalid id".into()));
     }
@@ -99,7 +102,9 @@ pub(crate) fn delete_session_impl(conn: &mut rusqlite::Connection, id: i64) -> R
         })?;
 
     if is_global != 0 {
-        return Err(AppError::Validation("Cannot delete the Global session".into()));
+        return Err(AppError::Validation(
+            "Cannot delete the Global session".into(),
+        ));
     }
 
     tx.execute("DELETE FROM clipboard_pinned WHERE session_id = ?1", [id])?;
@@ -107,10 +112,7 @@ pub(crate) fn delete_session_impl(conn: &mut rusqlite::Connection, id: i64) -> R
 
     if was_active != 0 {
         tx.execute("UPDATE sessions SET is_active = 0", [])?;
-        tx.execute(
-            "UPDATE sessions SET is_active = 1 WHERE is_global = 1",
-            [],
-        )?;
+        tx.execute("UPDATE sessions SET is_active = 1 WHERE is_global = 1", [])?;
     }
 
     tx.commit()?;
@@ -123,8 +125,11 @@ pub fn delete_session(id: i64, state: State<AppState>) -> Result<(), AppError> {
     delete_session_impl(&mut conn, id)
 }
 
-pub(crate) fn rename_session_impl(conn: &rusqlite::Connection, id: i64, name: &str) -> Result<(), AppError> {
-
+pub(crate) fn rename_session_impl(
+    conn: &rusqlite::Connection,
+    id: i64,
+    name: &str,
+) -> Result<(), AppError> {
     if id <= 0 {
         return Err(AppError::Validation("Invalid id".into()));
     }
@@ -143,14 +148,20 @@ pub(crate) fn rename_session_impl(conn: &rusqlite::Connection, id: i64, name: &s
     }
 
     let is_global: i64 = conn
-        .query_row("SELECT is_global FROM sessions WHERE id = ?1", [id], |row| row.get(0))
+        .query_row(
+            "SELECT is_global FROM sessions WHERE id = ?1",
+            [id],
+            |row| row.get(0),
+        )
         .map_err(|e| match e {
             rusqlite::Error::QueryReturnedNoRows => AppError::NotFound(id),
             other => AppError::Db(other),
         })?;
 
     if is_global != 0 {
-        return Err(AppError::Validation("Cannot rename the Favorites session".into()));
+        return Err(AppError::Validation(
+            "Cannot rename the Favorites session".into(),
+        ));
     }
 
     conn.execute(
@@ -169,7 +180,6 @@ pub fn rename_session(id: i64, name: String, state: State<AppState>) -> Result<(
 
 #[tauri::command]
 pub fn activate_session(id: i64, state: State<AppState>) -> Result<(), AppError> {
-
     if id <= 0 {
         return Err(AppError::Validation("Invalid id".into()));
     }
@@ -188,10 +198,14 @@ pub fn activate_session(id: i64, state: State<AppState>) -> Result<(), AppError>
     Ok(())
 }
 
-pub(crate) fn reorder_sessions_impl(conn: &mut rusqlite::Connection, items: Vec<i64>) -> Result<(), AppError> {
-
+pub(crate) fn reorder_sessions_impl(
+    conn: &mut rusqlite::Connection,
+    items: Vec<i64>,
+) -> Result<(), AppError> {
     if items.len() > 500 {
-        return Err(AppError::Validation("Too many items in reorder_sessions".into()));
+        return Err(AppError::Validation(
+            "Too many items in reorder_sessions".into(),
+        ));
     }
 
     let tx = conn.transaction()?;
@@ -290,7 +304,8 @@ mod tests {
         {
             let tx = conn.transaction().unwrap();
             tx.execute("UPDATE sessions SET is_active = 0", []).unwrap();
-            tx.execute("UPDATE sessions SET is_active = 1 WHERE id = ?1", [s.id]).unwrap();
+            tx.execute("UPDATE sessions SET is_active = 1 WHERE id = ?1", [s.id])
+                .unwrap();
             tx.commit().unwrap();
         }
         delete_session_impl(&mut conn, s.id).unwrap();
@@ -310,7 +325,9 @@ mod tests {
         let s = create_session_impl(&conn, "Work").unwrap();
         rename_session_impl(&conn, s.id, "  Play  ").unwrap();
         let name: String = conn
-            .query_row("SELECT name FROM sessions WHERE id = ?1", [s.id], |r| r.get(0))
+            .query_row("SELECT name FROM sessions WHERE id = ?1", [s.id], |r| {
+                r.get(0)
+            })
             .unwrap();
         assert_eq!(name, "Play");
     }
@@ -361,7 +378,6 @@ pub fn pin_item_to_session(
     description: Option<String>,
     state: State<AppState>,
 ) -> Result<(), AppError> {
-
     if content.len() > MAX_CLIP_BYTES {
         return Err(AppError::Validation(format!(
             "Content exceeds {MAX_CLIP_BYTES}-byte limit"

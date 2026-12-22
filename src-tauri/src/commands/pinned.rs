@@ -6,7 +6,6 @@ use tauri::State;
 
 #[tauri::command]
 pub fn get_pinned(state: State<AppState>) -> Result<Vec<PinnedItem>, AppError> {
-
     let conn = lock_db(&state)?;
 
     let mut stmt = conn.prepare(
@@ -31,8 +30,10 @@ pub fn get_pinned(state: State<AppState>) -> Result<Vec<PinnedItem>, AppError> {
     Ok(items)
 }
 
-pub(crate) fn pin_item_impl(conn: &mut rusqlite::Connection, content: &str) -> Result<(), AppError> {
-
+pub(crate) fn pin_item_impl(
+    conn: &mut rusqlite::Connection,
+    content: &str,
+) -> Result<(), AppError> {
     let tx = conn.transaction()?;
 
     tx.execute(
@@ -61,7 +62,6 @@ pub(crate) fn pin_item_impl(conn: &mut rusqlite::Connection, content: &str) -> R
 
 #[tauri::command]
 pub fn pin_item(content: String, state: State<AppState>) -> Result<(), AppError> {
-
     if content.len() > MAX_CLIP_BYTES {
         return Err(AppError::Validation(format!(
             "Content exceeds {MAX_CLIP_BYTES}-byte limit"
@@ -74,7 +74,6 @@ pub fn pin_item(content: String, state: State<AppState>) -> Result<(), AppError>
 
 #[tauri::command]
 pub fn get_global_pinned(state: State<AppState>) -> Result<Vec<PinnedItem>, AppError> {
-
     let conn = lock_db(&state)?;
 
     let mut stmt = conn.prepare(
@@ -101,9 +100,10 @@ pub fn get_global_pinned(state: State<AppState>) -> Result<Vec<PinnedItem>, AppE
 
 #[tauri::command]
 pub fn reorder_pinned(items: Vec<i64>, state: State<AppState>) -> Result<(), AppError> {
-
     if items.len() > 500 {
-        return Err(AppError::Validation("Too many items in reorder_pinned".into()));
+        return Err(AppError::Validation(
+            "Too many items in reorder_pinned".into(),
+        ));
     }
 
     let mut conn = lock_db(&state)?;
@@ -148,7 +148,6 @@ pub fn update_pinned_description(
     description: String,
     state: State<AppState>,
 ) -> Result<(), AppError> {
-
     if id <= 0 {
         return Err(AppError::Validation("Invalid id".into()));
     }
@@ -175,7 +174,6 @@ pub fn update_pinned_description(
 
 #[tauri::command]
 pub fn unpin_item(id: i64, state: State<AppState>) -> Result<(), AppError> {
-
     if id <= 0 {
         return Err(AppError::Validation("Invalid id".into()));
     }
@@ -192,7 +190,6 @@ pub fn unpin_item(id: i64, state: State<AppState>) -> Result<(), AppError> {
 
 #[tauri::command]
 pub fn toggle_pinned_hidden(id: i64, state: State<AppState>) -> Result<bool, AppError> {
-
     if id <= 0 {
         return Err(AppError::Validation("Invalid id".into()));
     }

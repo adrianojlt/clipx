@@ -27,9 +27,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Drop-in `invoke` that rides out the startup race described above. Every
 // service module goes through this rather than `@tauri-apps/api/core`.
 export const invoke = async (command, args) => {
-
   for (let attempt = 0; ; attempt++) {
-
     try {
       return await tauriInvoke(command, args);
     } catch (e) {

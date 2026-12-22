@@ -51,7 +51,14 @@ pub(crate) fn shortcut_handler(app: &tauri::AppHandle, shortcut: &Shortcut, even
                 s.cycle_windows_enabled,
             )
         })
-        .unwrap_or((400.0, 600.0, String::new(), String::new(), String::new(), false));
+        .unwrap_or((
+            400.0,
+            600.0,
+            String::new(),
+            String::new(),
+            String::new(),
+            false,
+        ));
 
     // The window cycler shows no UI and must not take focus: it acts on whatever
     // app is in front, which the popup would displace. Handled before the window
@@ -61,14 +68,14 @@ pub(crate) fn shortcut_handler(app: &tauri::AppHandle, shortcut: &Shortcut, even
     // belt and braces: it keeps a failed unregister from leaving the feature
     // running after the user turned it off.
     if cycle_windows_enabled {
-
         if matches(shortcut, &cycle_windows_hotkey) {
             crate::commands::apps::cycle_windows(false);
             return;
         }
 
         // Same chord plus Shift, the usual way to cycle the other way round.
-        if crate::settings::reverse_hotkey(&cycle_windows_hotkey).is_some_and(|reverse| matches(shortcut, &reverse))
+        if crate::settings::reverse_hotkey(&cycle_windows_hotkey)
+            .is_some_and(|reverse| matches(shortcut, &reverse))
         {
             crate::commands::apps::cycle_windows(true);
             return;
@@ -95,9 +102,15 @@ pub(crate) fn shortcut_handler(app: &tauri::AppHandle, shortcut: &Shortcut, even
             app: crate::commands::apps::active_app_name(),
         }
     } else if matches(shortcut, &open_apps_hotkey) {
-        WindowShown { mode: "apps", app: None }
+        WindowShown {
+            mode: "apps",
+            app: None,
+        }
     } else {
-        WindowShown { mode: "clipboard", app: None }
+        WindowShown {
+            mode: "clipboard",
+            app: None,
+        }
     };
 
     let Ok(cursor) = app.cursor_position() else {

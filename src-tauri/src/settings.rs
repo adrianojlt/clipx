@@ -40,7 +40,12 @@ fn default_theme() -> String {
 /// The open-apps popup scoped to the app in front: the same list, showing only
 /// that app's own windows.
 fn default_active_app_windows_hotkey() -> String {
-    if cfg!(target_os = "macos") { "Option+Shift+Z" } else { "Alt+Shift+Z" }.to_string()
+    if cfg!(target_os = "macos") {
+        "Option+Shift+Z"
+    } else {
+        "Alt+Shift+Z"
+    }
+    .to_string()
 }
 
 /// Alt+Esc on Windows, the shortcut the window cycler replaces: the OS cycles
@@ -86,7 +91,12 @@ impl Default for Settings {
             tab_shortcut_history: format!("{tab_mod}+2"),
             tab_shortcut_sessions: format!("{tab_mod}+3"),
             tab_shortcut_find: format!("{tab_mod}+F"),
-            open_apps_hotkey: if mac { "Control+Option+Esc" } else { "Alt+Shift+X" }.to_string(),
+            open_apps_hotkey: if mac {
+                "Control+Option+Esc"
+            } else {
+                "Alt+Shift+X"
+            }
+            .to_string(),
             active_app_windows_hotkey: default_active_app_windows_hotkey(),
             cycle_windows_hotkey: default_cycle_windows_hotkey(),
             cycle_windows_enabled: default_cycle_windows_enabled(),
@@ -99,7 +109,6 @@ impl Default for Settings {
 }
 
 impl Settings {
-
     pub fn validate(&mut self) {
         self.history_limit = self.history_limit.clamp(1, 500);
         self.window_width = self.window_width.clamp(300.0, 800.0);
@@ -107,7 +116,6 @@ impl Settings {
     }
 
     fn from_map(map: HashMap<String, String>) -> Self {
-
         let mut s = Self::default();
 
         if let Some(v) = map.get("hotkey") {
@@ -117,21 +125,30 @@ impl Settings {
         if let Some(raw) = map.get("history_limit") {
             match raw.parse() {
                 Ok(n) => s.history_limit = n,
-                Err(_) => log::warn!("settings migration: invalid history_limit {:?}, using default", raw),
+                Err(_) => log::warn!(
+                    "settings migration: invalid history_limit {:?}, using default",
+                    raw
+                ),
             }
         }
 
         if let Some(raw) = map.get("window_width") {
             match raw.parse() {
                 Ok(n) => s.window_width = n,
-                Err(_) => log::warn!("settings migration: invalid window_width {:?}, using default", raw),
+                Err(_) => log::warn!(
+                    "settings migration: invalid window_width {:?}, using default",
+                    raw
+                ),
             }
         }
 
         if let Some(raw) = map.get("window_height") {
             match raw.parse() {
                 Ok(n) => s.window_height = n,
-                Err(_) => log::warn!("settings migration: invalid window_height {:?}, using default", raw),
+                Err(_) => log::warn!(
+                    "settings migration: invalid window_height {:?}, using default",
+                    raw
+                ),
             }
         }
 
@@ -208,7 +225,6 @@ fn legacy_settings_path() -> Result<PathBuf, AppError> {
 }
 
 pub fn migrate_legacy_settings(app: &AppHandle) -> Result<(), AppError> {
-
     let new_path = settings_path(app)?;
 
     if new_path.exists() {
@@ -334,7 +350,6 @@ pub fn normalize_shortcut(s: &str) -> String {
         .join("+")
 }
 
-
 /// The chord that cycles the other way: the configured one with Shift added.
 ///
 /// Derived rather than configured, because that is the convention users
@@ -345,7 +360,6 @@ pub fn normalize_shortcut(s: &str) -> String {
 /// `None` when there is nothing sane to derive: no binding at all, or one that
 /// already holds Shift, where the reverse chord would be the forward one.
 pub fn reverse_hotkey(hotkey: &str) -> Option<String> {
-
     let normalized = normalize_shortcut(hotkey);
 
     let mut parts: Vec<&str> = normalized
@@ -409,13 +423,21 @@ mod tests {
 
     #[test]
     fn open_apps_hotkey_default_present_and_missing() {
-
         let mut present = HashMap::new();
-        present.insert("open_apps_hotkey".to_string(), "Control+Shift+A".to_string());
-        assert_eq!(Settings::from_map(present).open_apps_hotkey, "Control+Shift+A");
+        present.insert(
+            "open_apps_hotkey".to_string(),
+            "Control+Shift+A".to_string(),
+        );
+        assert_eq!(
+            Settings::from_map(present).open_apps_hotkey,
+            "Control+Shift+A"
+        );
 
         let missing = HashMap::new();
-        assert_eq!(Settings::from_map(missing).open_apps_hotkey, Settings::default().open_apps_hotkey);
+        assert_eq!(
+            Settings::from_map(missing).open_apps_hotkey,
+            Settings::default().open_apps_hotkey
+        );
     }
 
     #[test]
@@ -440,8 +462,16 @@ mod tests {
         assert_eq!(s.tab_shortcut_history, "Alt+2");
         assert_eq!(s.tab_shortcut_sessions, "Alt+3");
         assert_eq!(s.tab_shortcut_find, "Alt+F");
-        for chord in [&s.hotkey, &s.open_apps_hotkey, &s.active_app_windows_hotkey, &s.tab_shortcut_find] {
-            assert!(!chord.contains("Option") && !chord.contains("Command"), "{chord}");
+        for chord in [
+            &s.hotkey,
+            &s.open_apps_hotkey,
+            &s.active_app_windows_hotkey,
+            &s.tab_shortcut_find,
+        ] {
+            assert!(
+                !chord.contains("Option") && !chord.contains("Command"),
+                "{chord}"
+            );
         }
     }
 
@@ -506,7 +536,6 @@ mod tests {
 
     #[test]
     fn read_settings_file_migrates_old_string_map_format() {
-
         use tempfile::TempDir;
 
         let dir = TempDir::new().unwrap();
@@ -529,7 +558,6 @@ mod tests {
 
     #[test]
     fn read_settings_file_defaults_keys_added_after_the_file_was_written() {
-
         use tempfile::TempDir;
 
         let dir = TempDir::new().unwrap();
@@ -555,7 +583,10 @@ mod tests {
             default_active_app_windows_hotkey()
         );
         assert_eq!(loaded.cycle_windows_hotkey, default_cycle_windows_hotkey());
-        assert_eq!(loaded.cycle_windows_enabled, default_cycle_windows_enabled());
+        assert_eq!(
+            loaded.cycle_windows_enabled,
+            default_cycle_windows_enabled()
+        );
         assert!(!loaded.auto_paste);
 
         // Pre-existing values survive, i.e. the file parsed rather than being discarded.
@@ -573,7 +604,6 @@ mod tests {
 
     #[test]
     fn validate_clamps_all_fields() {
-
         let mut s = Settings {
             hotkey: "X".to_string(),
             history_limit: 200,

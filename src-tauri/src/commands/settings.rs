@@ -11,7 +11,6 @@ fn is_tab_shortcut(key: &str) -> bool {
 }
 
 fn apply_field(s: &mut Settings, key: &str, value: &str) -> Result<(), AppError> {
-
     match key {
         "history_limit" => {
             s.history_limit = value
@@ -69,7 +68,6 @@ fn apply_settings_to_state(settings: &Settings, state: &State<AppState>) -> Resu
 
 #[tauri::command]
 pub fn get_setting(key: String, state: State<AppState>) -> Result<String, AppError> {
-
     let settings = settings_from_state(&state)?;
     let val = serde_json::to_value(&settings)?;
 
@@ -81,8 +79,12 @@ pub fn get_setting(key: String, state: State<AppState>) -> Result<String, AppErr
 }
 
 #[tauri::command]
-pub fn set_setting(key: String, value: String, state: State<AppState>, app: AppHandle) -> Result<(), AppError> {
-
+pub fn set_setting(
+    key: String,
+    value: String,
+    state: State<AppState>,
+    app: AppHandle,
+) -> Result<(), AppError> {
     if key == "hotkey" {
         return update_shortcut(value, state, app);
     }
@@ -99,7 +101,6 @@ pub fn set_setting(key: String, value: String, state: State<AppState>, app: AppH
     }
 
     if key == "history_limit" {
-
         let conn = lock_db(&state)?;
 
         conn.execute(
@@ -120,25 +121,37 @@ mod tests {
     #[test]
     fn apply_field_invalid_history_limit() {
         let mut s = Settings::default();
-        assert!(matches!(apply_field(&mut s, "history_limit", "abc"), Err(AppError::Validation(_))));
+        assert!(matches!(
+            apply_field(&mut s, "history_limit", "abc"),
+            Err(AppError::Validation(_))
+        ));
     }
 
     #[test]
     fn apply_field_invalid_window_width() {
         let mut s = Settings::default();
-        assert!(matches!(apply_field(&mut s, "window_width", "not_a_float"), Err(AppError::Validation(_))));
+        assert!(matches!(
+            apply_field(&mut s, "window_width", "not_a_float"),
+            Err(AppError::Validation(_))
+        ));
     }
 
     #[test]
     fn apply_field_invalid_window_height() {
         let mut s = Settings::default();
-        assert!(matches!(apply_field(&mut s, "window_height", "not_a_float"), Err(AppError::Validation(_))));
+        assert!(matches!(
+            apply_field(&mut s, "window_height", "not_a_float"),
+            Err(AppError::Validation(_))
+        ));
     }
 
     #[test]
     fn apply_field_unknown_key() {
         let mut s = Settings::default();
-        assert!(matches!(apply_field(&mut s, "bogus_key", "value"), Err(AppError::Settings(_))));
+        assert!(matches!(
+            apply_field(&mut s, "bogus_key", "value"),
+            Err(AppError::Settings(_))
+        ));
     }
 
     #[test]
@@ -166,7 +179,10 @@ mod tests {
         assert!(!s.auto_paste);
         apply_field(&mut s, "auto_paste", "true").unwrap();
         assert!(s.auto_paste);
-        assert!(matches!(apply_field(&mut s, "auto_paste", "yes"), Err(AppError::Validation(_))));
+        assert!(matches!(
+            apply_field(&mut s, "auto_paste", "yes"),
+            Err(AppError::Validation(_))
+        ));
         assert!(s.auto_paste);
     }
 
@@ -174,7 +190,6 @@ mod tests {
     // recorded back, so a forgotten chord is unrecoverable from the recorder.
     #[test]
     fn disabling_the_cycler_releases_the_shortcut_but_keeps_the_binding() {
-
         let hotkey = "Alt+Esc";
 
         assert!(
@@ -198,7 +213,6 @@ mod tests {
     // the derived one cannot cost them the direction they configured.
     #[test]
     fn the_cycler_claims_the_shift_variant_alongside_its_chord() {
-
         let claimed = super::cycle_shortcuts("Alt+Esc", true);
 
         assert_eq!(claimed.len(), 2, "both directions must be claimed");
@@ -241,7 +255,6 @@ mod tests {
 }
 
 fn swap_global_shortcut(app: &AppHandle, old: &str, new: &str) -> Result<(), AppError> {
-
     let normalized_new = normalize_shortcut(new);
     let normalized_old = normalize_shortcut(old);
 
@@ -259,7 +272,10 @@ fn swap_global_shortcut(app: &AppHandle, old: &str, new: &str) -> Result<(), App
 
     if let Ok(old_shortcut) = normalized_old.parse::<Shortcut>() {
         if let Err(e) = app.global_shortcut().unregister(old_shortcut) {
-            log::warn!("swap_global_shortcut: failed to unregister '{}': {e}", normalized_old);
+            log::warn!(
+                "swap_global_shortcut: failed to unregister '{}': {e}",
+                normalized_old
+            );
         }
     }
 
@@ -272,9 +288,7 @@ pub fn update_shortcut(
     state: State<AppState>,
     app: tauri::AppHandle,
 ) -> Result<(), AppError> {
-
     let settings = {
-
         let mut s = state
             .settings
             .lock()
@@ -295,9 +309,7 @@ pub fn update_open_apps_shortcut(
     state: State<AppState>,
     app: tauri::AppHandle,
 ) -> Result<(), AppError> {
-
     let settings = {
-
         let mut s = state
             .settings
             .lock()
@@ -318,9 +330,7 @@ pub fn update_active_app_windows_shortcut(
     state: State<AppState>,
     app: tauri::AppHandle,
 ) -> Result<(), AppError> {
-
     let settings = {
-
         let mut s = state
             .settings
             .lock()
@@ -338,7 +348,6 @@ pub fn update_active_app_windows_shortcut(
 /// The shortcut the cycler should be holding, or `None` when it should hold
 /// none: switched off, or left without a binding.
 fn cycle_shortcut(hotkey: &str, enabled: bool) -> Option<Shortcut> {
-
     if !enabled || hotkey.trim().is_empty() {
         return None;
     }
@@ -351,7 +360,6 @@ fn cycle_shortcut(hotkey: &str, enabled: bool) -> Option<Shortcut> {
 /// caller registering them in order claims the user's own chord before the
 /// one ClipX inferred.
 fn cycle_shortcuts(hotkey: &str, enabled: bool) -> Vec<Shortcut> {
-
     let Some(forward) = cycle_shortcut(hotkey, enabled) else {
         return Vec::new();
     };
@@ -374,9 +382,7 @@ pub fn update_cycle_windows_shortcut(
     state: State<AppState>,
     app: tauri::AppHandle,
 ) -> Result<(), AppError> {
-
     let settings = {
-
         let mut s = state
             .settings
             .lock()
@@ -394,13 +400,11 @@ pub fn update_cycle_windows_shortcut(
         let current = cycle_shortcuts(&s.cycle_windows_hotkey, s.cycle_windows_enabled);
 
         if current != desired {
-
             // Claim the new ones first: if a registration is refused, the old
             // binding is still live and the settings are left untouched. What
             // both sets share is skipped, since re-registering a chord ClipX
             // already holds is itself an error.
             for (at, next) in desired.iter().enumerate() {
-
                 if current.contains(next) {
                     continue;
                 }
@@ -420,7 +424,6 @@ pub fn update_cycle_windows_shortcut(
             }
 
             for previous in &current {
-
                 if desired.contains(previous) {
                     continue;
                 }
@@ -441,7 +444,6 @@ pub fn update_cycle_windows_shortcut(
 
 #[tauri::command]
 pub fn apply_window_size(state: State<AppState>, app: AppHandle) -> Result<(), AppError> {
-
     let (width, height) = state
         .settings
         .lock()

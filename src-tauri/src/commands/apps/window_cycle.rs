@@ -13,7 +13,6 @@
 /// the enumeration offers (ClipX's own popup, desktop furniture), or its app
 /// has only the one window.
 pub fn next_window(windows: &[(isize, String)], current: isize) -> Option<isize> {
-
     let identity = &windows.iter().find(|(handle, _)| *handle == current)?.1;
 
     let same_app: Vec<isize> = windows
@@ -41,7 +40,6 @@ pub fn next_window(windows: &[(isize, String)], current: isize) -> Option<isize>
 ///
 /// `None` in the same cases as `next_window`.
 pub fn previous_window(windows: &[(isize, String)], current: isize) -> Option<isize> {
-
     let identity = &windows.iter().find(|(handle, _)| *handle == current)?.1;
 
     let same_app: Vec<isize> = windows
@@ -73,7 +71,6 @@ mod tests {
 
     #[test]
     fn advances_to_the_next_window_of_the_same_app() {
-
         let windows = desktop(&[(1, "chrome.exe"), (2, "chrome.exe"), (3, "chrome.exe")]);
 
         assert_eq!(next_window(&windows, 1), Some(2));
@@ -83,7 +80,6 @@ mod tests {
     // focused app's own in Z-order and must be stepped over, not landed on.
     #[test]
     fn steps_over_windows_of_other_apps() {
-
         let windows = desktop(&[
             (1, "code.exe"),
             (2, "chrome.exe"),
@@ -98,7 +94,6 @@ mod tests {
     // Z-order and the user comes back round to it.
     #[test]
     fn wraps_around_at_the_end() {
-
         let windows = desktop(&[(1, "code.exe"), (2, "chrome.exe"), (3, "code.exe")]);
 
         assert_eq!(next_window(&windows, 3), Some(1));
@@ -110,12 +105,10 @@ mod tests {
     // models the Z-order it produces.
     #[test]
     fn three_presses_visit_every_window() {
-
         let mut order = vec![1isize, 2, 3];
         let mut visited = Vec::new();
 
         for _ in 0..3 {
-
             let windows = desktop(
                 &order
                     .iter()
@@ -139,7 +132,6 @@ mod tests {
 
     #[test]
     fn single_window_app_has_nothing_to_cycle() {
-
         let windows = desktop(&[(1, "notepad.exe"), (2, "chrome.exe")]);
 
         assert_eq!(next_window(&windows, 1), None);
@@ -147,7 +139,6 @@ mod tests {
 
     #[test]
     fn unlisted_focused_window_is_not_cycled() {
-
         let windows = desktop(&[(1, "chrome.exe"), (2, "chrome.exe")]);
 
         assert_eq!(next_window(&windows, 99), None);
@@ -157,7 +148,6 @@ mod tests {
     // not read as one app just because neither path could be opened.
     #[test]
     fn distinct_fallback_identities_do_not_merge() {
-
         let windows = desktop(&[(1, "pid:1000"), (2, "pid:2000")]);
 
         assert_eq!(next_window(&windows, 1), None);
@@ -168,12 +158,10 @@ mod tests {
     // demoted, which is what this models.
     #[test]
     fn three_reverse_presses_visit_every_window() {
-
         let mut order = vec![1isize, 2, 3];
         let mut visited = Vec::new();
 
         for _ in 0..3 {
-
             let windows = desktop(
                 &order
                     .iter()
@@ -197,7 +185,6 @@ mod tests {
     // which window ends up focused and in the Z-order left behind.
     #[test]
     fn reverse_undoes_a_forward_step() {
-
         let before = desktop(&[(1, "code.exe"), (2, "chrome.exe"), (3, "code.exe")]);
 
         let next = next_window(&before, 1).expect("two windows to cycle");
@@ -211,7 +198,6 @@ mod tests {
 
     #[test]
     fn reverse_steps_over_windows_of_other_apps() {
-
         let windows = desktop(&[
             (1, "code.exe"),
             (2, "chrome.exe"),
@@ -224,7 +210,6 @@ mod tests {
 
     #[test]
     fn reverse_single_window_app_has_nothing_to_cycle() {
-
         let windows = desktop(&[(1, "notepad.exe"), (2, "chrome.exe")]);
 
         assert_eq!(previous_window(&windows, 1), None);
@@ -232,7 +217,6 @@ mod tests {
 
     #[test]
     fn reverse_unlisted_focused_window_is_not_cycled() {
-
         let windows = desktop(&[(1, "chrome.exe"), (2, "chrome.exe")]);
 
         assert_eq!(previous_window(&windows, 99), None);

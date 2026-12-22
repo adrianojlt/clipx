@@ -28,11 +28,7 @@ fn icon_cache() -> &'static Mutex<HashMap<String, String>> {
 /// A poisoned lock means an earlier extraction panicked mid-critical-section.
 /// Icons are decoration, so give up on them for the rest of the process
 /// rather than propagating the failure into the app list.
-fn cached_icon<F>(
-    cache: &Mutex<HashMap<String, String>>,
-    key: &str,
-    extract: F,
-) -> Option<String>
+fn cached_icon<F>(cache: &Mutex<HashMap<String, String>>, key: &str, extract: F) -> Option<String>
 where
     F: FnOnce() -> Option<String>,
 {
@@ -73,13 +69,11 @@ fn icons() -> HashMap<String, String> {
 // Split from `icons()` so tests can supply their own cache instead of
 // mutating the process-wide one.
 fn icons_from(cache: &Mutex<HashMap<String, String>>) -> HashMap<String, String> {
-
     use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 
     let mut out: HashMap<String, String> = HashMap::new();
 
     for app in NSWorkspace::sharedWorkspace().runningApplications().iter() {
-
         if app.activationPolicy() != NSApplicationActivationPolicy::Regular {
             continue;
         }
@@ -125,7 +119,6 @@ fn path_stem(path: &str) -> Option<String> {
 /// to the executable stem. Matches how `icons_from` keys the icon map, so every
 /// row finds its icon.
 fn app_name(app: &objc2_app_kit::NSRunningApplication) -> Option<String> {
-
     if let Some(name) = app.localizedName() {
         return Some(name.to_string());
     }
@@ -137,7 +130,6 @@ fn app_name(app: &objc2_app_kit::NSRunningApplication) -> Option<String> {
 
 /// Draw `icon` into an offscreen 32x32 bitmap and encode it as a PNG data URI.
 fn png_data_uri(icon: &objc2_app_kit::NSImage) -> Option<String> {
-
     use base64::Engine;
     use objc2::AllocAnyThread;
     use objc2_app_kit::{
@@ -203,7 +195,6 @@ fn png_data_uri(icon: &objc2_app_kit::NSImage) -> Option<String> {
 /// assistive access - which the enclosing `try` swallowed, silently collapsing
 /// every app to a single row. `AXWindows` in-process removes all three.
 pub fn list_open_apps() -> Result<OpenAppsResult, AppError> {
-
     use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
 
     // The permission is the one thing that cannot be worked around here, and
@@ -213,17 +204,18 @@ pub fn list_open_apps() -> Result<OpenAppsResult, AppError> {
         // The popup lists on every open, and the grant cannot change without a
         // restart, so one line per process is all this is worth.
         static WARNED: std::sync::Once = std::sync::Once::new();
-        WARNED.call_once(|| log::warn!(
-            "list_open_apps: ClipX is not trusted for Accessibility, so no window \
+        WARNED.call_once(|| {
+            log::warn!(
+                "list_open_apps: ClipX is not trusted for Accessibility, so no window \
              titles can be read and every app collapses to one row. Grant it under \
              System Settings > Privacy & Security > Accessibility."
-        ));
+            )
+        });
     }
 
     let mut apps: Vec<OpenApp> = Vec::new();
 
     for app in NSWorkspace::sharedWorkspace().runningApplications().iter() {
-
         if app.activationPolicy() != NSApplicationActivationPolicy::Regular {
             continue;
         }
@@ -270,7 +262,6 @@ pub fn list_open_apps() -> Result<OpenAppsResult, AppError> {
 /// This is the whole contract between `list_open_apps` and `focus_app`; the
 /// frontend passes the string back untouched.
 fn window_id(pid: i32, index: Option<usize>, title: &str) -> String {
-
     match index {
         Some(index) => format!("{pid}{SEP}{index}{SEP}{title}"),
         None => format!("{pid}{SEP}{SEP}"),
@@ -282,7 +273,6 @@ fn window_id(pid: i32, index: Option<usize>, title: &str) -> String {
 /// A missing or unparseable index means the row named no window, which is a
 /// request to raise the app alone rather than an error.
 fn parse_window_id(id: &str) -> Result<(i32, Option<usize>, &str), AppError> {
-
     let mut fields = id.splitn(3, SEP);
 
     let pid = fields.next().unwrap_or_default();
@@ -304,7 +294,6 @@ fn parse_window_id(id: &str) -> Result<(i32, Option<usize>, &str), AppError> {
 ///
 /// Untitled windows are dropped: there is nothing to render as their label.
 fn window_titles(pid: i32) -> Vec<(usize, String)> {
-
     let Some(app) = ax::Element::application(pid) else {
         return Vec::new();
     };
@@ -324,7 +313,6 @@ fn window_titles(pid: i32) -> Vec<(usize, String)> {
 /// Keyed on the pid the listing packed into the id rather than on the
 /// process name, which two instances of one app share.
 fn running_app(pid: i32) -> Option<objc2::rc::Retained<objc2_app_kit::NSRunningApplication>> {
-
     use objc2_app_kit::NSWorkspace;
 
     NSWorkspace::sharedWorkspace()
@@ -353,7 +341,6 @@ fn activate(app: &objc2_app_kit::NSRunningApplication) -> bool {
 /// path borrowed System Events'. Returns false if the permission is missing or
 /// the window is gone, leaving the caller its fallback.
 fn raise_window(pid: i32, index: Option<usize>, title: &str) -> bool {
-
     let Some(app) = ax::Element::application(pid) else {
         return false;
     };
@@ -363,7 +350,11 @@ fn raise_window(pid: i32, index: Option<usize>, title: &str) -> bool {
     let Some(target) = index
         .and_then(|i| windows.get(i))
         .filter(|window| window.title().as_deref() == Some(title))
-        .or_else(|| windows.iter().find(|window| window.title().as_deref() == Some(title)))
+        .or_else(|| {
+            windows
+                .iter()
+                .find(|window| window.title().as_deref() == Some(title))
+        })
         .or_else(|| index.and_then(|i| windows.get(i)))
     else {
         return false;
@@ -432,9 +423,7 @@ mod ax {
     }
 
     impl Element {
-
         pub(super) fn application(pid: i32) -> Option<Self> {
-
             let element = unsafe { AXUIElementCreateApplication(pid) };
 
             if element.is_null() {
@@ -449,7 +438,6 @@ mod ax {
 
         /// Copy an attribute whose value is an array of elements.
         pub(super) fn elements(&self, name: &str) -> Vec<Self> {
-
             let Some(value) = self.copy_attribute(name) else {
                 return Vec::new();
             };
@@ -481,7 +469,6 @@ mod ax {
         }
 
         pub(super) fn set_bool(&self, name: &str, value: bool) -> bool {
-
             let key = CFString::new(name);
             let flag = CFBoolean::from(value);
 
@@ -497,14 +484,12 @@ mod ax {
 
         pub(super) fn perform(&self, action: &str) -> bool {
             let action = CFString::new(action);
-            AX_SUCCESS
-                == unsafe { AXUIElementPerformAction(self.0, action.as_concrete_TypeRef()) }
+            AX_SUCCESS == unsafe { AXUIElementPerformAction(self.0, action.as_concrete_TypeRef()) }
         }
 
         /// Copy an attribute value, owned by the caller. `None` when the
         /// attribute is absent or Accessibility is not permitted.
         fn copy_attribute(&self, name: &str) -> Option<CFTypeRef> {
-
             let key = CFString::new(name);
             let mut value: CFTypeRef = std::ptr::null();
 
@@ -520,7 +505,6 @@ mod ax {
 /// The name of the app in front, spelled exactly as `list_open_apps` spells the
 /// `app` field, so the listing can be filtered down to that app's own windows.
 pub fn active_app_name() -> Option<String> {
-
     use objc2_app_kit::NSWorkspace;
 
     let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
@@ -541,7 +525,6 @@ pub fn cycle_active_app_windows(_reverse: bool) -> Result<bool, AppError> {
 // fields empty for an app that had no titled window to list. Raise that exact
 // window, then bring its process to the front.
 pub fn focus_app(id: &str) -> Result<(), AppError> {
-
     let (pid, index, title) = parse_window_id(id)?;
 
     let Some(running) = running_app(pid) else {
@@ -562,7 +545,9 @@ pub fn focus_app(id: &str) -> Result<(), AppError> {
     // quote or a backslash gets the app raised without it rather than a broken
     // script; the pid is a number by now.
     let usable_title = !title.is_empty()
-        && !title.chars().any(|c| matches!(c, '"' | '\\' | '\0' | '\r' | '\n' | '\t'));
+        && !title
+            .chars()
+            .any(|c| matches!(c, '"' | '\\' | '\0' | '\r' | '\n' | '\t'));
 
     // Raise the window via the app's own Window menu item. Its entries are
     // shorter than the AXTitle this id carries - Chrome appends the profile and
@@ -626,7 +611,6 @@ mod tests {
 
     #[test]
     fn cache_miss_extracts_and_populates() {
-
         let cache = Mutex::new(HashMap::new());
         let calls = AtomicUsize::new(0);
 
@@ -642,7 +626,6 @@ mod tests {
 
     #[test]
     fn cache_hit_does_not_re_extract() {
-
         let cache = Mutex::new(HashMap::new());
         let calls = AtomicUsize::new(0);
 
@@ -663,7 +646,6 @@ mod tests {
 
     #[test]
     fn failed_extraction_is_not_cached() {
-
         let cache = Mutex::new(HashMap::new());
 
         assert_eq!(cached_icon(&cache, "/bin/foo", || None), None);
@@ -672,7 +654,6 @@ mod tests {
 
     #[test]
     fn poisoned_lock_degrades_to_no_icon() {
-
         let cache: Arc<Mutex<HashMap<String, String>>> = Arc::new(Mutex::new(HashMap::new()));
 
         // Poison by panicking while holding the guard, as a panicking
@@ -684,7 +665,8 @@ mod tests {
         let _ = std::thread::spawn(move || {
             let _guard = held.lock().unwrap();
             panic!("poison the cache");
-        }).join();
+        })
+        .join();
 
         std::panic::set_hook(hook);
 
@@ -706,15 +688,16 @@ mod tests {
     // only part of this module that runs without a live Accessibility grant.
     #[test]
     fn window_id_round_trips() {
-
         let id = super::window_id(4321, Some(2), "draft.txt");
 
-        assert_eq!(super::parse_window_id(&id).unwrap(), (4321, Some(2), "draft.txt"));
+        assert_eq!(
+            super::parse_window_id(&id).unwrap(),
+            (4321, Some(2), "draft.txt")
+        );
     }
 
     #[test]
     fn an_app_without_windows_round_trips_to_no_window() {
-
         let id = super::window_id(77, None, "");
 
         assert_eq!(super::parse_window_id(&id).unwrap(), (77, None, ""));
@@ -723,15 +706,16 @@ mod tests {
     // Titles carry anything a window can be called, separators included.
     #[test]
     fn a_title_keeps_its_own_separators() {
-
         let id = super::window_id(9, Some(0), "a - b\u{1f}c");
 
-        assert_eq!(super::parse_window_id(&id).unwrap(), (9, Some(0), "a - b\u{1f}c"));
+        assert_eq!(
+            super::parse_window_id(&id).unwrap(),
+            (9, Some(0), "a - b\u{1f}c")
+        );
     }
 
     #[test]
     fn a_non_numeric_pid_is_rejected() {
-
         assert!(matches!(
             super::parse_window_id("Finder\u{1f}\u{1f}"),
             Err(AppError::Validation(_))
@@ -740,7 +724,6 @@ mod tests {
 
     #[test]
     fn list_open_apps_populates_app_field_and_icons() {
-
         let result = match super::list_open_apps() {
             Ok(result) => result,
             Err(e) => {
@@ -776,13 +759,11 @@ mod tests {
     // Runs on a non-main thread to prove icon extraction does not need one.
     #[test]
     fn extracted_icons_are_decodable_pngs() {
-
         let map = std::thread::spawn(icons).join().expect("icons() panicked");
 
         eprintln!("icons(): {} keys", map.len());
 
         for (name, uri) in &map {
-
             let b64 = uri
                 .strip_prefix("data:image/png;base64,")
                 .unwrap_or_else(|| panic!("{name}: bad data URI prefix: {uri:.40}"));

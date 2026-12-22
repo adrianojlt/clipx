@@ -33,11 +33,14 @@ function render({ search = "", showCount = 0 } = {}) {
 
 function press(key, init = {}, target = window) {
   act(() => {
-    target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }));
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })
+    );
   });
 }
 
-const selected = () => [...container.querySelectorAll(".item.selected .text")].map((el) => el.textContent);
+const selected = () =>
+  [...container.querySelectorAll(".item.selected .text")].map((el) => el.textContent);
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -85,7 +88,9 @@ describe("HistoryTab keyboard selection", () => {
     expect(onCopy).toHaveBeenLastCalledWith("alpha", true);
 
     act(() => {
-      container.querySelectorAll(".item")[2].dispatchEvent(new MouseEvent("click", { bubbles: true, altKey: true }));
+      container
+        .querySelectorAll(".item")[2]
+        .dispatchEvent(new MouseEvent("click", { bubbles: true, altKey: true }));
     });
     expect(onCopy).toHaveBeenLastCalledWith("gamma", true);
   });

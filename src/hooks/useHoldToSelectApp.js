@@ -25,7 +25,6 @@ const MOVE_TOLERANCE_PX = 4;
  * rows are in the DOM.
  */
 export function useHoldToSelectApp(onFocusApp) {
-
   const armedRef = useRef(false);
   // The list arrives asynchronously, so a fast release can beat the rows into
   // the DOM. Its cursor position waits here until they exist.
@@ -38,10 +37,13 @@ export function useHoldToSelectApp(onFocusApp) {
   // The row under the cursor is resolved from the DOM rather than from React
   // hover state: if the mouse never moved after the popup appeared, no pointer
   // event ever fired and React knows of no hovered row.
-  const selectAppAtPoint = useCallback(({ x, y }) => {
-    const row = appRowAtPoint(x, y);
-    if (row) onFocusApp(row);
-  }, [onFocusApp]);
+  const selectAppAtPoint = useCallback(
+    ({ x, y }) => {
+      const row = appRowAtPoint(x, y);
+      if (row) onFocusApp(row);
+    },
+    [onFocusApp]
+  );
 
   const arm = useCallback(() => {
     armedRef.current = true;
@@ -58,7 +60,6 @@ export function useHoldToSelectApp(onFocusApp) {
   }, []);
 
   const markListReady = useCallback(() => {
-
     listReadyRef.current = true;
 
     const pending = pendingPointRef.current;
@@ -69,11 +70,9 @@ export function useHoldToSelectApp(onFocusApp) {
   }, [selectAppAtPoint]);
 
   useEffect(() => {
-
     // The first move after the popup appears is the cursor's resting position,
     // reported by the webview as it takes the pointer, not the user moving.
     const onMouseMove = (e) => {
-
       if (!armedRef.current || pointerMovedRef.current) return;
 
       const origin = pointerOriginRef.current;
@@ -92,7 +91,6 @@ export function useHoldToSelectApp(onFocusApp) {
     };
 
     const onKeyUp = async (e) => {
-
       if (!armedRef.current || !CHORD_MODIFIERS.has(e.key)) return;
 
       armedRef.current = false;

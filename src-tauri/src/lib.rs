@@ -29,7 +29,8 @@ pub struct AppState {
     pub(crate) db: Mutex<Connection>,
     pub(crate) db_monitor: Mutex<Connection>,
     pub(crate) shutdown: Arc<AtomicBool>,
-    pub(crate) monitor_handles: Mutex<Option<(std::thread::JoinHandle<()>, std::thread::JoinHandle<()>)>>,
+    pub(crate) monitor_handles:
+        Mutex<Option<(std::thread::JoinHandle<()>, std::thread::JoinHandle<()>)>>,
     pub(crate) monitor_tx: Mutex<Option<std::sync::mpsc::Sender<String>>>,
     // In memory only: every start records.
     pub(crate) recording_paused: Arc<AtomicBool>,
@@ -73,7 +74,6 @@ pub struct Session {
 /// `run_on_main_thread` right after the policy switch.
 #[cfg(target_os = "macos")]
 pub(crate) fn set_dock_icon() {
-
     use objc2::{AllocAnyThread, MainThreadMarker};
     use objc2_app_kit::{NSApplication, NSImage};
     use objc2_foundation::NSData;
@@ -174,7 +174,6 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| match event {
-
             tauri::RunEvent::Ready => {
                 if let Err(e) = register_initial_shortcut(app) {
                     log::error!("failed to register initial global shortcut: {e}");
@@ -182,7 +181,6 @@ pub fn run() {
             }
 
             tauri::RunEvent::Exit => {
-
                 let state = app.state::<AppState>();
 
                 state.shutdown.store(true, Ordering::SeqCst);
@@ -192,7 +190,6 @@ pub fn run() {
                 let handles = state.monitor_handles.lock().ok().and_then(|mut g| g.take());
 
                 if let Some((h1, h2)) = handles {
-
                     let (tx, rx) = std::sync::mpsc::channel::<()>();
 
                     std::thread::spawn(move || {
@@ -212,12 +209,11 @@ pub fn run() {
 }
 
 fn init_app_state(app: &mut tauri::App) -> Result<(), AppError> {
-
     let data_dir = app
         .path()
         .app_data_dir()
         .map_err(|e| AppError::Path(format!("Cannot resolve app data dir: {e}")))?;
-        
+
     std::fs::create_dir_all(&data_dir)?;
 
     let settings = crate::settings::load_settings(app.handle());
@@ -272,10 +268,15 @@ fn register_shortcut(app: &AppHandle, hotkey_str: &str) -> Result<(), AppError> 
 }
 
 fn register_initial_shortcut(app: &AppHandle) -> Result<(), AppError> {
-
     let state = app.state::<AppState>();
 
-    let (hotkey_str, open_apps_str, active_app_windows_str, cycle_windows_str, cycle_windows_enabled) = {
+    let (
+        hotkey_str,
+        open_apps_str,
+        active_app_windows_str,
+        cycle_windows_str,
+        cycle_windows_enabled,
+    ) = {
         let s = state
             .settings
             .lock()
@@ -307,7 +308,6 @@ fn register_initial_shortcut(app: &AppHandle) -> Result<(), AppError> {
     // Best-effort too. Switched off, or left unbound as it is by default off
     // Windows, ClipX claims nothing and the shortcut stays the system's.
     if cycle_windows_enabled && !cycle_windows_str.is_empty() {
-
         if let Err(e) = register_shortcut(app, &cycle_windows_str) {
             log::error!("failed to register window-cycle global shortcut: {e}");
         }
@@ -326,25 +326,49 @@ fn register_initial_shortcut(app: &AppHandle) -> Result<(), AppError> {
 }
 
 fn build_tray(app: &tauri::App) -> Result<(), AppError> {
-
     let open_i = MenuItem::with_id(app, "open", "Open", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
     let settings_i = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
     let about_i = MenuItem::with_id(app, "about", "About", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
-    let check_i = MenuItem::with_id(app, "check_updates", "Check for Updates", true, None::<&str>)
-        .map_err(|e| AppError::Window(e.to_string()))?;
+    let check_i = MenuItem::with_id(
+        app,
+        "check_updates",
+        "Check for Updates",
+        true,
+        None::<&str>,
+    )
+    .map_err(|e| AppError::Window(e.to_string()))?;
     let clear_i = MenuItem::with_id(app, "clear_history", "Clear History", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
-    let pause_i = CheckMenuItem::with_id(app, "pause_recording", "Pause Recording", true, false, None::<&str>)
-        .map_err(|e| AppError::Window(e.to_string()))?;
+    let pause_i = CheckMenuItem::with_id(
+        app,
+        "pause_recording",
+        "Pause Recording",
+        true,
+        false,
+        None::<&str>,
+    )
+    .map_err(|e| AppError::Window(e.to_string()))?;
     let sep = tauri::menu::PredefinedMenuItem::separator(app)
         .map_err(|e| AppError::Window(e.to_string()))?;
     let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)
         .map_err(|e| AppError::Window(e.to_string()))?;
-    let menu = Menu::with_items(app, &[&open_i, &settings_i, &about_i, &check_i, &pause_i, &clear_i, &sep, &quit_i])
-        .map_err(|e| AppError::Window(e.to_string()))?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &open_i,
+            &settings_i,
+            &about_i,
+            &check_i,
+            &pause_i,
+            &clear_i,
+            &sep,
+            &quit_i,
+        ],
+    )
+    .map_err(|e| AppError::Window(e.to_string()))?;
 
     if let Ok(mut guard) = app.state::<AppState>().pause_menu_item.lock() {
         *guard = Some(pause_i.clone());
@@ -366,7 +390,10 @@ fn build_tray(app: &tauri::App) -> Result<(), AppError> {
             // The menu flips its own check mark on click; the flag is the
             // source of truth, so toggle that and set the mark from it.
             "pause_recording" => {
-                let paused = app.state::<AppState>().recording_paused.load(Ordering::SeqCst);
+                let paused = app
+                    .state::<AppState>()
+                    .recording_paused
+                    .load(Ordering::SeqCst);
                 crate::commands::recording::apply_recording_paused(app, !paused);
             }
             "quit" => app.exit(0),
@@ -384,7 +411,10 @@ fn show_window(app: &AppHandle, label: &str) {
         if label == "main" {
             let _ = app.emit(
                 "main-window-shown",
-                crate::window::WindowShown { mode: "clipboard", app: None },
+                crate::window::WindowShown {
+                    mode: "clipboard",
+                    app: None,
+                },
             );
         }
     }

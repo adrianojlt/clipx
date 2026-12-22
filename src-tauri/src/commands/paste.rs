@@ -25,7 +25,6 @@ pub fn paste_into_active_app(
     state: State<AppState>,
     invert: bool,
 ) -> Result<(), AppError> {
-
     let enabled = state
         .settings
         .lock()
@@ -45,9 +44,7 @@ fn should_paste(auto_paste: bool, invert: bool) -> bool {
 
 #[cfg(any(windows, target_os = "macos"))]
 fn schedule_paste(app: AppHandle) {
-
     std::thread::spawn(move || {
-
         std::thread::sleep(FOCUS_SETTLE);
 
         if !wait_for_alt_release() {
@@ -77,7 +74,6 @@ fn schedule_paste(app: AppHandle) {
 /// Cmd+Option+V, so it waits there too.
 #[cfg(any(windows, target_os = "macos"))]
 fn wait_for_alt_release() -> bool {
-
     let step = std::time::Duration::from_millis(10);
     let deadline = std::time::Instant::now() + ALT_RELEASE_TIMEOUT;
 
@@ -93,7 +89,6 @@ fn wait_for_alt_release() -> bool {
 
 #[cfg(windows)]
 fn alt_held() -> bool {
-
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
 
     // The high bit of the result is set while the key is down.
@@ -102,7 +97,6 @@ fn alt_held() -> bool {
 
 #[cfg(target_os = "macos")]
 fn alt_held() -> bool {
-
     #[link(name = "CoreGraphics", kind = "framework")]
     extern "C" {
         fn CGEventSourceFlagsState(state_id: i32) -> u64;
@@ -123,7 +117,6 @@ fn schedule_paste(_app: AppHandle) {
 
 #[cfg(any(windows, target_os = "macos"))]
 fn send_paste_chord() -> Result<(), String> {
-
     use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
     #[cfg(target_os = "macos")]
@@ -140,7 +133,9 @@ fn send_paste_chord() -> Result<(), String> {
 
     let mut enigo = Enigo::new(&settings).map_err(|e| e.to_string())?;
 
-    enigo.key(modifier, Direction::Press).map_err(|e| e.to_string())?;
+    enigo
+        .key(modifier, Direction::Press)
+        .map_err(|e| e.to_string())?;
     let clicked = enigo.key(Key::Unicode('v'), Direction::Click);
     let released = enigo.key(modifier, Direction::Release);
 

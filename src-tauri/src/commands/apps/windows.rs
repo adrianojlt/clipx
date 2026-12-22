@@ -2,8 +2,8 @@
 
 use super::window_cycle::{next_window, previous_window};
 use super::windows_icons::{
-    build_rows, extraction_script, icon_cache, icons_by_app, parse_icon_pairs, split_cached,
-    store, RawWindow,
+    build_rows, extraction_script, icon_cache, icons_by_app, parse_icon_pairs, split_cached, store,
+    RawWindow,
 };
 use super::{OpenApp, OpenAppsResult};
 
@@ -19,8 +19,7 @@ use windows::core::{BOOL, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, FALSE, HWND, LPARAM, TRUE};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
-    TH32CS_SNAPPROCESS,
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::Threading::{
     AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId, OpenProcess,
@@ -28,11 +27,10 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumChildWindows, EnumWindows, GetAncestor, GetClassNameW,
-    GetForegroundWindow,
-    GetWindowLongW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
-    IsWindow, IsWindowVisible, SetForegroundWindow, SetWindowPos, ShowWindow, GA_ROOTOWNER,
-    GWL_EXSTYLE, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE,
-    WS_EX_TOOLWINDOW,
+    GetForegroundWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowTextW,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow,
+    SetWindowPos, ShowWindow, GA_ROOTOWNER, GWL_EXSTYLE, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SW_RESTORE, WS_EX_TOOLWINDOW,
 };
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -64,7 +62,6 @@ const UWP_FRAME_CLASS: &str = "ApplicationFrameWindow";
 // one shipped with Windows and the only guaranteed source of the
 // System.Drawing assembly the icon extraction loads.
 fn powershell(script: &str) -> Result<String, AppError> {
-
     let output = Command::new("powershell")
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .creation_flags(CREATE_NO_WINDOW)
@@ -94,7 +91,6 @@ fn powershell(script: &str) -> Result<String, AppError> {
 /// of ClipX's own windows, since the popup itself is on screen while this
 /// runs.
 fn enumerate_windows() -> Vec<RawWindow> {
-
     let mut handles: Vec<HWND> = Vec::new();
 
     // EnumWindows itself only fails if the callback stops the enumeration,
@@ -136,7 +132,6 @@ fn enumerate_windows() -> Vec<RawWindow> {
 }
 
 unsafe extern "system" fn collect_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
-
     if is_switchable(hwnd) {
         // The pointer is the `handles` vec above, alive for the whole
         // enumeration, and EnumWindows calls this synchronously on this
@@ -159,7 +154,6 @@ unsafe extern "system" fn collect_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
 /// back to the host's identity. The row still carries the app's own window
 /// title, which is what the popup displays.
 fn hosted_pid(hwnd: HWND, owner: u32) -> Option<u32> {
-
     if class_name(hwnd) != UWP_FRAME_CLASS {
         return None;
     }
@@ -179,7 +173,6 @@ fn hosted_pid(hwnd: HWND, owner: u32) -> Option<u32> {
 }
 
 unsafe extern "system" fn collect_hosted(hwnd: HWND, lparam: LPARAM) -> BOOL {
-
     let found = unsafe { &mut *(lparam.0 as *mut (u32, u32)) };
 
     match window_pid(hwnd) {
@@ -193,9 +186,7 @@ unsafe extern "system" fn collect_hosted(hwnd: HWND, lparam: LPARAM) -> BOOL {
 }
 
 fn is_switchable(hwnd: HWND) -> bool {
-
     unsafe {
-
         if !IsWindowVisible(hwnd).as_bool() || GetWindowTextLengthW(hwnd) == 0 {
             return false;
         }
@@ -221,7 +212,6 @@ fn is_switchable(hwnd: HWND) -> bool {
 }
 
 fn window_title(hwnd: HWND) -> String {
-
     let len = unsafe { GetWindowTextLengthW(hwnd) };
 
     if len <= 0 {
@@ -237,7 +227,6 @@ fn window_title(hwnd: HWND) -> String {
 }
 
 fn class_name(hwnd: HWND) -> String {
-
     // Window class names are capped at 256 characters by the atom table.
     let mut buf = [0u16; 257];
     let copied = unsafe { GetClassNameW(hwnd, &mut buf) };
@@ -249,7 +238,6 @@ fn class_name(hwnd: HWND) -> String {
 /// exists but is not on screen. Shell-cloaked windows (another virtual
 /// desktop) are real and stay in the list.
 fn is_app_cloaked(hwnd: HWND) -> bool {
-
     let mut cloaked = 0u32;
 
     let ok = unsafe {
@@ -270,11 +258,9 @@ fn is_app_cloaked(hwnd: HWND) -> bool {
 /// A snapshot rather than `QueryFullProcessImageNameW` because it needs no
 /// handle on the process, so an elevated app still gets a name.
 fn process_names() -> HashMap<u32, String> {
-
     let mut names = HashMap::new();
 
     unsafe {
-        
         let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
             log::warn!("list_open_apps: could not snapshot processes");
             return names;
@@ -320,7 +306,6 @@ fn process_names() -> HashMap<u32, String> {
 /// integrity fails for an unelevated ClipX, so an elevated app lists without
 /// an icon exactly as it did when `$_.Path` threw.
 fn process_path(pid: u32) -> String {
-
     if pid == 0 {
         return String::new();
     }
@@ -351,7 +336,6 @@ fn process_path(pid: u32) -> String {
 // One row per window: id = that window's handle, name = its title, app = the
 // owning process name.
 pub fn list_open_apps() -> Result<OpenAppsResult, AppError> {
-
     let rows = build_rows(enumerate_windows());
 
     let paths: Vec<String> = rows
@@ -389,9 +373,7 @@ pub fn list_open_apps() -> Result<OpenAppsResult, AppError> {
 /// how `AppActivate` borrows the right internally, and is why the plain call
 /// is retried rather than trusted once.
 fn raise_window(hwnd: HWND) -> bool {
-
     unsafe {
-
         // The list is a snapshot: the window may have closed between the
         // popup opening and the user picking a row.
         if !IsWindow(Some(hwnd)).as_bool() {
@@ -435,7 +417,6 @@ fn raise_window(hwnd: HWND) -> bool {
 /// The process owning `hwnd`, used both to name and to key the listing and
 /// by the fallback below. `None` once the window is gone.
 fn window_pid(hwnd: HWND) -> Option<u32> {
-
     let mut pid = 0u32;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
 
@@ -446,7 +427,6 @@ fn window_pid(hwnd: HWND) -> Option<u32> {
 /// resizing it. Permitted across processes: the foreground lock guards
 /// activation, not stacking.
 fn send_to_back(hwnd: HWND) {
-
     unsafe {
         let _ = SetWindowPos(
             hwnd,
@@ -470,7 +450,6 @@ fn send_to_back(hwnd: HWND) {
 /// elevated process - the pid stands in: still groups the windows of a
 /// single-process app, and never merges two different ones.
 fn app_identity(hwnd: HWND, cache: &mut HashMap<u32, String>) -> String {
-
     let owner = window_pid(hwnd).unwrap_or(0);
 
     // A UWP window is enumerated as its ApplicationFrameHost frame; the app
@@ -496,7 +475,6 @@ fn app_identity(hwnd: HWND, cache: &mut HashMap<u32, String>) -> String {
 /// sorts by app and then by frecency, so the order is gone by the time the
 /// rows come back.
 fn switchable_windows_in_z_order() -> Vec<(isize, String)> {
-
     let mut handles: Vec<HWND> = Vec::new();
 
     unsafe {
@@ -530,7 +508,6 @@ fn switchable_windows_in_z_order() -> Vec<(isize, String)> {
 /// `Ok(false)` means there was nothing to do, which is the ordinary result
 /// for a single-window app.
 pub fn cycle_active_app_windows(reverse: bool) -> Result<bool, AppError> {
-
     let foreground = unsafe { GetForegroundWindow() };
 
     if foreground.is_invalid() {
@@ -545,7 +522,11 @@ pub fn cycle_active_app_windows(reverse: bool) -> Result<bool, AppError> {
 
     let current_handle = current.0 as isize;
 
-    let step = if reverse { previous_window } else { next_window };
+    let step = if reverse {
+        previous_window
+    } else {
+        next_window
+    };
 
     let Some(next) = step(&windows, current_handle) else {
         return Ok(false);
@@ -578,7 +559,6 @@ pub fn cycle_active_app_windows(reverse: bool) -> Result<bool, AppError> {
 /// question for a multi-process app, where every window's pid resolves to one
 /// name.
 pub fn active_app_name() -> Option<String> {
-
     let foreground = unsafe { GetForegroundWindow() };
 
     if foreground.is_invalid() {
@@ -598,7 +578,6 @@ pub fn active_app_name() -> Option<String> {
 
 // id == that window's own handle on Windows.
 pub fn focus_app(id: &str) -> Result<(), AppError> {
-
     let handle: isize = id
         .parse()
         .map_err(|_| AppError::Validation(format!("invalid app id: {id}")))?;
@@ -623,9 +602,7 @@ pub fn focus_app(id: &str) -> Result<(), AppError> {
     // AppActivate accepts a PID, but raises that process's main window
     // rather than the one picked: the best a fallback can do once Win32 has
     // refused the exact handle, and still the right app.
-    let script = format!(
-        "(New-Object -ComObject WScript.Shell).AppActivate({pid})"
-    );
+    let script = format!("(New-Object -ComObject WScript.Shell).AppActivate({pid})");
 
     let output = Command::new("powershell")
         .args(["-NoProfile", "-NonInteractive", "-Command", &script])
@@ -653,7 +630,6 @@ mod tests {
     // listing skips rather than fails.
     #[test]
     fn lists_each_window_separately() {
-
         let started = std::time::Instant::now();
         let result = super::list_open_apps().expect("listing must not fail");
         let cold = started.elapsed();
@@ -710,7 +686,6 @@ mod tests {
     // A headless runner has no foreground window and skips.
     #[test]
     fn the_active_app_is_named_the_way_its_rows_are() {
-
         let Some(name) = super::active_app_name() else {
             eprintln!("skipped: no foreground window on this desktop");
             return;
@@ -740,7 +715,6 @@ mod tests {
     // nothing - so running it on a live session moves no windows.
     #[test]
     fn groups_the_live_desktop_into_cycles() {
-
         let windows = super::switchable_windows_in_z_order();
 
         if windows.is_empty() {
@@ -761,7 +735,6 @@ mod tests {
         );
 
         for (identity, handles) in &by_app {
-
             let name = std::path::Path::new(identity)
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())

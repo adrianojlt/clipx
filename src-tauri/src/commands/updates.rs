@@ -27,7 +27,6 @@ struct GithubRelease {
 
 #[tauri::command]
 pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, AppError> {
-
     let current = app.package_info().version.to_string();
 
     let release: GithubRelease = reqwest::Client::builder()
@@ -46,7 +45,11 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, AppE
     }
 
     Ok(Some(UpdateInfo {
-        version: release.tag_name.strip_prefix('v').unwrap_or(&release.tag_name).to_string(),
+        version: release
+            .tag_name
+            .strip_prefix('v')
+            .unwrap_or(&release.tag_name)
+            .to_string(),
         notes: release.body.unwrap_or_default(),
         url: release.html_url,
     }))
@@ -58,7 +61,6 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, AppE
 /// side is reported as "no update" rather than an error, so a malformed
 /// release tag can never block the app.
 fn is_newer(current: &str, latest_tag: &str) -> bool {
-
     let latest = latest_tag.strip_prefix('v').unwrap_or(latest_tag);
 
     let current = match Version::parse(current) {

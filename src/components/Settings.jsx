@@ -39,8 +39,10 @@ const ACTIVE_APP_WINDOWS_DEFAULT = IS_MAC ? "Option+Shift+Z" : "Alt+Shift+Z";
 // steps the other way with it, so the hint has to be able to name it; there is
 // nothing to derive from a chord that already uses Shift.
 function reverseHotkey(hotkey) {
-
-  const parts = (hotkey || "").split("+").map((p) => p.trim()).filter(Boolean);
+  const parts = (hotkey || "")
+    .split("+")
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   if (!parts.length || parts.some((p) => p.toUpperCase() === "SHIFT")) {
     return "";
@@ -50,9 +52,20 @@ function reverseHotkey(hotkey) {
 }
 
 const SYM = {
-  Command: "⌘", Ctrl: "⌃", Control: "⌃", Option: "⌥", Alt: "⌥",
-  Shift: "⇧", Space: "␣", Enter: "⏎", Escape: "⎋", Tab: "⇥",
-  ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
+  Command: "⌘",
+  Ctrl: "⌃",
+  Control: "⌃",
+  Option: "⌥",
+  Alt: "⌥",
+  Shift: "⇧",
+  Space: "␣",
+  Enter: "⏎",
+  Escape: "⎋",
+  Tab: "⇥",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowLeft: "←",
+  ArrowRight: "→",
 };
 
 // Off macOS the modifiers show as plain names with no Mac glyphs, and a chord
@@ -63,7 +76,12 @@ const PLAIN_NAME = { Option: "Alt", Control: "Ctrl" };
 const KeyboardIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
     <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
-    <path d="M4 6h.5M7 6h.5M10 6h.5M12 6h.5M4 8.5h.5M7 8.5h.5M10 8.5h.5M12 8.5h.5M5 11h6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    <path
+      d="M4 6h.5M7 6h.5M10 6h.5M12 6h.5M4 8.5h.5M7 8.5h.5M10 8.5h.5M12 8.5h.5M5 11h6"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
   </svg>
 );
 
@@ -76,7 +94,12 @@ const LayoutIcon = () => (
 
 const SlidersIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
-    <path d="M2 4.5h8M12 4.5h2M2 11.5h2M6 11.5h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    <path
+      d="M2 4.5h8M12 4.5h2M2 11.5h2M6 11.5h8"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
     <circle cx="11" cy="4.5" r="1.5" fill="currentColor" />
     <circle cx="5" cy="11.5" r="1.5" fill="currentColor" />
   </svg>
@@ -91,7 +114,9 @@ function KeyChips({ value }) {
         <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           {i > 0 && <span className="kbd-plus">+</span>}
           <span className="kbd">
-            {SYM[p] && (IS_MAC || !MAC_MODIFIERS.has(p)) && <span className="kbd-sym">{SYM[p]}</span>}
+            {SYM[p] && (IS_MAC || !MAC_MODIFIERS.has(p)) && (
+              <span className="kbd-sym">{SYM[p]}</span>
+            )}
             <span className="kbd-name">{IS_MAC ? p : PLAIN_NAME[p] || p}</span>
           </span>
         </span>
@@ -105,16 +130,16 @@ function KeyChips({ value }) {
 // by RegisterHotKey before the webview sees it, and released it moves focus off
 // this window instead, so recording it back is impossible either way.
 function HotkeyField({ label, hint, value, onChange, disabled = false, onReset = null }) {
-
   const [recording, setRecording] = useState(false);
   const [draft, setDraft] = useState([]);
   const wrapRef = useRef(null);
   const onChangeRef = useRef(onChange);
 
-  useEffect(() => { onChangeRef.current = onChange; });
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
 
   useEffect(() => {
-
     if (!recording || disabled) return;
 
     const heldKeys = new Set();
@@ -125,7 +150,6 @@ function HotkeyField({ label, hint, value, onChange, disabled = false, onReset =
     const formatKey = (k) => (k === " " ? "Space" : k.length === 1 ? k.toUpperCase() : k);
 
     const toParts = () => {
-
       const parts = [];
 
       if (mainModifiers.has("Meta")) parts.push("Command");
@@ -139,7 +163,6 @@ function HotkeyField({ label, hint, value, onChange, disabled = false, onReset =
     };
 
     const down = (e) => {
-
       e.preventDefault();
       e.stopPropagation();
 
@@ -165,7 +188,6 @@ function HotkeyField({ label, hint, value, onChange, disabled = false, onReset =
     };
 
     const up = (e) => {
-
       heldKeys.delete(e.key);
 
       if (heldKeys.size === 0 && mainKey) {
@@ -220,7 +242,10 @@ function HotkeyField({ label, hint, value, onChange, disabled = false, onReset =
           type="button"
           className={`btn-record${recording ? " is-active" : ""}`}
           disabled={disabled}
-          onClick={() => { setRecording((r) => !r); setDraft([]); }}
+          onClick={() => {
+            setRecording((r) => !r);
+            setDraft([]);
+          }}
         >
           {recording ? "Cancel" : "Record"}
         </button>
@@ -258,7 +283,9 @@ function NumberField({ label, hint, value, onChange, min, max }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
-          onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.target.blur();
+          }}
         />
       </div>
       {hint && <div className="field-hint">{hint}</div>}
@@ -273,11 +300,19 @@ function SelectField({ label, hint, value, onChange, options }) {
       <div className="select">
         <select value={value} onChange={(e) => onChange(e.target.value)}>
           {options.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
           ))}
         </select>
         <svg className="select-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none">
-          <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M3 4.5L6 7.5L9 4.5"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </div>
       {hint && <div className="field-hint">{hint}</div>}
@@ -384,10 +419,30 @@ function HotkeysPanel({ s, set }) {
         <h3>In-app Shortcuts</h3>
         <p>Used when ClipX is focused.</p>
       </div>
-      <HotkeyField label="Switch to Pinned" hint="Jump to the Pinned tab." value={s.tabShortcutPinned} onChange={(v) => set("tabShortcutPinned", v)} />
-      <HotkeyField label="Switch to History" hint="Jump to the History tab." value={s.tabShortcutHistory} onChange={(v) => set("tabShortcutHistory", v)} />
-      <HotkeyField label="Switch to Sessions" hint="Jump to the Sessions tab." value={s.tabShortcutSessions} onChange={(v) => set("tabShortcutSessions", v)} />
-      <HotkeyField label="Focus Search Box" hint="Focus search of the active tab." value={s.tabShortcutFind} onChange={(v) => set("tabShortcutFind", v)} />
+      <HotkeyField
+        label="Switch to Pinned"
+        hint="Jump to the Pinned tab."
+        value={s.tabShortcutPinned}
+        onChange={(v) => set("tabShortcutPinned", v)}
+      />
+      <HotkeyField
+        label="Switch to History"
+        hint="Jump to the History tab."
+        value={s.tabShortcutHistory}
+        onChange={(v) => set("tabShortcutHistory", v)}
+      />
+      <HotkeyField
+        label="Switch to Sessions"
+        hint="Jump to the Sessions tab."
+        value={s.tabShortcutSessions}
+        onChange={(v) => set("tabShortcutSessions", v)}
+      />
+      <HotkeyField
+        label="Focus Search Box"
+        hint="Focus search of the active tab."
+        value={s.tabShortcutFind}
+        onChange={(v) => set("tabShortcutFind", v)}
+      />
     </>
   );
 }
@@ -415,13 +470,29 @@ function UIPanel({ s, set }) {
         <p>Size of the ClipX popup when it appears.</p>
       </div>
       <div className="grid-2">
-        <NumberField label="Width" hint="Pixels (300-800)." min={300} max={800} value={s.windowWidth} onChange={(v) => set("windowWidth", v)} />
-        <NumberField label="Height" hint="Pixels (400-900)." min={400} max={900} value={s.windowHeight} onChange={(v) => set("windowHeight", v)} />
+        <NumberField
+          label="Width"
+          hint="Pixels (300-800)."
+          min={300}
+          max={800}
+          value={s.windowWidth}
+          onChange={(v) => set("windowWidth", v)}
+        />
+        <NumberField
+          label="Height"
+          hint="Pixels (400-900)."
+          min={400}
+          max={900}
+          value={s.windowHeight}
+          onChange={(v) => set("windowHeight", v)}
+        />
       </div>
       <div className="preview" data-theme={resolveTheme(s.theme)}>
         <div className="preview-label">
           <span>Preview</span>
-          <span className="preview-dim">{s.windowWidth} x {s.windowHeight}</span>
+          <span className="preview-dim">
+            {s.windowWidth} x {s.windowHeight}
+          </span>
         </div>
         <div className="preview-stage">
           <div
@@ -443,7 +514,9 @@ function UIPanel({ s, set }) {
               <span className="pw-tab">Sessions</span>
             </div>
             <div className="pw-list">
-              <div className="pw-row" /><div className="pw-row" /><div className="pw-row" />
+              <div className="pw-row" />
+              <div className="pw-row" />
+              <div className="pw-row" />
             </div>
           </div>
         </div>
@@ -455,7 +528,6 @@ function UIPanel({ s, set }) {
 // Pure, so the counts shown before a destructive replace can be tested without
 // standing up the dialog plugin.
 export function importConfirmMessage(preview) {
-
   const trimmed =
     preview.historyToImport < preview.fileHistory
       ? ` (${preview.fileHistory - preview.historyToImport} older entries dropped by the history limit)`
@@ -476,20 +548,18 @@ const errorText = (e) => (e instanceof Error ? e.message : String(e));
 // Local state only. Export and import are immediate actions and must never mark
 // the settings form dirty.
 function DataSection() {
-
   // One value, so status and message cannot drift out of step.
   const [result, setResult] = useState({ status: "idle", message: "" });
 
   // `action` resolves to `{ message }` once the work is done, or to null when
   // the user backed out at the confirm step.
   const run = useCallback(async (action) => {
-
     setResult({ status: "working", message: "" });
 
     try {
       const outcome = await action();
       setResult(
-        outcome ? { status: "done", message: outcome.message } : { status: "idle", message: "" },
+        outcome ? { status: "done", message: outcome.message } : { status: "idle", message: "" }
       );
     } catch (e) {
       setResult({ status: "error", message: errorText(e) });
@@ -499,7 +569,6 @@ function DataSection() {
   }, []);
 
   const runExport = useCallback(async () => {
-
     const path = await save({
       title: "Export clipboard data",
       defaultPath: `clipx-export-${new Date().toISOString().slice(0, 10)}.json`,
@@ -517,7 +586,6 @@ function DataSection() {
   }, [run]);
 
   const runImport = useCallback(async () => {
-
     const path = await openFile({
       title: "Import clipboard data",
       multiple: false,
@@ -528,7 +596,6 @@ function DataSection() {
     if (!path) return;
 
     await run(async () => {
-
       // Validates the whole file before anything is deleted, so a bad file is
       // rejected here rather than halfway through the replace.
       const preview = await previewImport(path);
@@ -558,17 +625,27 @@ function DataSection() {
       <div className="field">
         <div className="field-label">Export / Import</div>
         <div className="update-actions">
-          <button className="btn btn-ghost" type="button" onClick={runExport} disabled={result.status === "working"}>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={runExport}
+            disabled={result.status === "working"}
+          >
             Export…
           </button>
-          <button className="btn btn-ghost" type="button" onClick={runImport} disabled={result.status === "working"}>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={runImport}
+            disabled={result.status === "working"}
+          >
             Import…
           </button>
         </div>
         <div className="field-hint">
-          The exported file is unencrypted and readable by anyone who opens it. Clipboard history can
-          contain passwords and tokens, so keep it somewhere you trust. Importing replaces all current
-          clipboard data. App settings and shortcuts are not included.
+          The exported file is unencrypted and readable by anyone who opens it. Clipboard history
+          can contain passwords and tokens, so keep it somewhere you trust. Importing replaces all
+          current clipboard data. App settings and shortcuts are not included.
         </div>
         {result.status === "done" && <p className="update-status">{result.message}</p>}
         {result.status === "error" && <p className="update-status is-error">{result.message}</p>}
@@ -578,7 +655,6 @@ function DataSection() {
 }
 
 function OthersPanel({ s, set, checkRequested, onCheckConsumed }) {
-
   // Local only. The check is an immediate action and must never mark the form dirty.
   const [version, setVersion] = useState("");
   const [status, setStatus] = useState("idle");
@@ -594,7 +670,6 @@ function OthersPanel({ s, set, checkRequested, onCheckConsumed }) {
   }, []);
 
   const runCheck = useCallback(async () => {
-
     if (checkingRef.current) return;
 
     checkingRef.current = true;
@@ -639,7 +714,10 @@ function OthersPanel({ s, set, checkRequested, onCheckConsumed }) {
         <div className="meter-bar">
           <div className="meter-fill" style={{ width: `${(s.historyLimit / 500) * 100}%` }} />
         </div>
-        <div className="meter-labels"><span>1</span><span>50</span></div>
+        <div className="meter-labels">
+          <span>1</span>
+          <span>50</span>
+        </div>
       </div>
       <label className="update-toggle">
         <input
@@ -665,7 +743,11 @@ function OthersPanel({ s, set, checkRequested, onCheckConsumed }) {
             {status === "checking" ? "Checking…" : "Check for updates"}
           </button>
           {status === "available" && update && (
-            <button className="btn btn-primary" type="button" onClick={async () => await openUrl(update.url)}>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={async () => await openUrl(update.url)}
+            >
               Download
             </button>
           )}
@@ -725,18 +807,19 @@ function Settings() {
   // Attached on mount so a tray click is never lost. The settings window is
   // created hidden at startup, so this runs long before the menu can be used.
   useEffect(() => {
-
     let cancelled = false;
     let unlisten;
 
     const attach = async () => {
-
       const fn = await listen("check-updates-requested", () => {
         setActiveTab("others");
         setCheckRequested(true);
       });
 
-      if (cancelled) { fn(); return; }
+      if (cancelled) {
+        fn();
+        return;
+      }
 
       unlisten = fn;
     };
@@ -762,7 +845,23 @@ function Settings() {
         return fallback;
       }
     };
-    const [hotkey, openApps, activeAppWindows, cycleWindows, cycleWindowsOn, pinned, history, sessions, find, limit, width, height, theme, checkUpdates, autoPaste] = await Promise.all([
+    const [
+      hotkey,
+      openApps,
+      activeAppWindows,
+      cycleWindows,
+      cycleWindowsOn,
+      pinned,
+      history,
+      sessions,
+      find,
+      limit,
+      width,
+      height,
+      theme,
+      checkUpdates,
+      autoPaste,
+    ] = await Promise.all([
       safeGet("hotkey", HOTKEY_DEFAULT),
       safeGet("open_apps_hotkey", OPEN_APPS_DEFAULT),
       safeGet("active_app_windows_hotkey", ACTIVE_APP_WINDOWS_DEFAULT),
@@ -779,7 +878,23 @@ function Settings() {
       safeGet("check_updates_on_startup", true, (v) => v === "true"),
       safeGet("auto_paste", false, (v) => v === "true"),
     ]);
-    setS({ hotkey, openAppsHotkey: openApps, activeAppWindowsHotkey: activeAppWindows, cycleWindowsHotkey: cycleWindows, cycleWindowsEnabled: cycleWindowsOn, tabShortcutPinned: pinned, tabShortcutHistory: history, tabShortcutSessions: sessions, tabShortcutFind: find, historyLimit: limit, windowWidth: width, windowHeight: height, theme, checkUpdatesOnStartup: checkUpdates, autoPaste });
+    setS({
+      hotkey,
+      openAppsHotkey: openApps,
+      activeAppWindowsHotkey: activeAppWindows,
+      cycleWindowsHotkey: cycleWindows,
+      cycleWindowsEnabled: cycleWindowsOn,
+      tabShortcutPinned: pinned,
+      tabShortcutHistory: history,
+      tabShortcutSessions: sessions,
+      tabShortcutFind: find,
+      historyLimit: limit,
+      windowWidth: width,
+      windowHeight: height,
+      theme,
+      checkUpdatesOnStartup: checkUpdates,
+      autoPaste,
+    });
   }, []);
 
   useEffect(() => {
@@ -805,12 +920,17 @@ function Settings() {
   }, [discardAndHide]);
 
   const handleSave = async () => {
-
     setError("");
 
     const errors = [];
 
-    const attempt = async (fn) => { try { await fn(); } catch (e) { errors.push(String(e)); } };
+    const attempt = async (fn) => {
+      try {
+        await fn();
+      } catch (e) {
+        errors.push(String(e));
+      }
+    };
 
     await attempt(() => updateShortcut(s.hotkey));
     await attempt(() => updateOpenAppsShortcut(s.openAppsHotkey));
@@ -865,15 +985,30 @@ function Settings() {
         <div className="footer-status">
           {saved && (
             <span className="status status-ok">
-              <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.5l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              {" "}Saved
+              <svg width="12" height="12" viewBox="0 0 12 12">
+                <path
+                  d="M2.5 6.5l2.5 2.5 4.5-5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>{" "}
+              Saved
             </span>
           )}
-          {dirty && !saved && <span className="status status-dirty"><span className="dot" /> Unsaved changes</span>}
+          {dirty && !saved && (
+            <span className="status status-dirty">
+              <span className="dot" /> Unsaved changes
+            </span>
+          )}
           {!dirty && !saved && <span className="status status-idle">All changes saved</span>}
         </div>
         <div className="footer-actions">
-          <button className="btn btn-ghost" type="button" onClick={discardAndHide}>Cancel</button>
+          <button className="btn btn-ghost" type="button" onClick={discardAndHide}>
+            Cancel
+          </button>
           <button
             className={`btn btn-primary${dirty ? "" : " is-disabled"}`}
             type="button"

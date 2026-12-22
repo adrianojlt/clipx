@@ -13,8 +13,7 @@ use std::sync::Mutex;
 // macOS module keeps its own; the two platforms fill the cache by different
 // shapes (one call per app vs. one batched call for all misses).
 #[cfg(target_os = "windows")]
-static ICON_CACHE: std::sync::OnceLock<Mutex<HashMap<String, String>>> =
-    std::sync::OnceLock::new();
+static ICON_CACHE: std::sync::OnceLock<Mutex<HashMap<String, String>>> = std::sync::OnceLock::new();
 
 #[cfg(target_os = "windows")]
 pub fn icon_cache() -> &'static Mutex<HashMap<String, String>> {
@@ -46,7 +45,6 @@ pub struct RawWindow {
 /// that cannot be switched to. A titleless window has nothing to render as
 /// its label and is dropped for the same reason.
 pub fn build_rows(windows: Vec<RawWindow>) -> Vec<Row> {
-
     let mut rows: Vec<Row> = windows
         .into_iter()
         .filter_map(|w| {
@@ -85,7 +83,6 @@ pub fn split_cached(
     cache: &Mutex<HashMap<String, String>>,
     paths: &[String],
 ) -> (HashMap<String, String>, Vec<String>) {
-
     let Ok(map) = cache.lock() else {
         return (HashMap::new(), Vec::new());
     };
@@ -120,7 +117,6 @@ pub fn store(cache: &Mutex<HashMap<String, String>>, entries: &[(String, String)
 /// icon can be read. `ExtractAssociatedIcon` yields the 32x32 shell icon,
 /// matching the size the macOS path draws at.
 pub fn extraction_script(paths: &[String]) -> String {
-
     // Paths are embedded in single-quoted PowerShell literals, where the only
     // escape is a doubled quote and no interpolation happens. Control
     // characters cannot appear in a Windows path and would break the
@@ -163,21 +159,14 @@ pub fn parse_icon_pairs(stdout: &str) -> Vec<(String, String)> {
                 return None;
             }
 
-            Some((
-                path.to_string(),
-                format!("data:image/png;base64,{b64}"),
-            ))
+            Some((path.to_string(), format!("data:image/png;base64,{b64}")))
         })
         .collect()
 }
 
 /// Re-key path-indexed icons by app identity, which is what the frontend
 /// looks rows up by.
-pub fn icons_by_app(
-    rows: &[Row],
-    by_path: &HashMap<String, String>,
-) -> HashMap<String, String> {
-
+pub fn icons_by_app(rows: &[Row], by_path: &HashMap<String, String>) -> HashMap<String, String> {
     let mut out = HashMap::new();
 
     for row in rows {
@@ -206,7 +195,6 @@ mod tests {
 
     #[test]
     fn builds_rows_and_sorts_by_app_then_title() {
-
         let rows = build_rows(vec![
             win(300, "explorer", r"C:\Windows\explorer.exe", "Downloads"),
             win(100, "chrome", r"C:\chrome.exe", "Inbox"),
@@ -233,7 +221,6 @@ mod tests {
     // per process, so every window of a multi-window app is reachable.
     #[test]
     fn lists_every_window_of_one_process() {
-
         let rows = build_rows(vec![
             win(10, "explorer", r"C:\Windows\explorer.exe", "Downloads"),
             win(11, "explorer", r"C:\Windows\explorer.exe", "Documents"),
@@ -251,7 +238,6 @@ mod tests {
     // The handle is what keeps their rows apart.
     #[test]
     fn keeps_identically_titled_windows_apart() {
-
         let rows = build_rows(vec![
             win(20, "notepad", r"C:\notepad.exe", "Untitled - Notepad"),
             win(21, "notepad", r"C:\notepad.exe", "Untitled - Notepad"),
@@ -264,7 +250,6 @@ mod tests {
 
     #[test]
     fn keeps_rows_whose_path_is_unreadable() {
-
         // Access Denied on an elevated process: empty path, row still listed.
         let rows = build_rows(vec![win(42, "elevated", "", "Admin Console")]);
 
@@ -276,7 +261,6 @@ mod tests {
 
     #[test]
     fn drops_titleless_rows() {
-
         let rows = build_rows(vec![
             win(10, "chrome", r"C:\chrome.exe", ""),
             win(11, "chrome", r"C:\chrome.exe", "   "),
@@ -291,7 +275,6 @@ mod tests {
     // not reach the list in the first place.
     #[test]
     fn drops_rows_without_a_usable_window_handle() {
-
         let rows = build_rows(vec![
             win(0, "service", r"C:\svc.exe", "Null Handle"),
             win(500, "chrome", r"C:\chrome.exe", "Real"),
@@ -307,8 +290,12 @@ mod tests {
     // with `isize::from_str`.
     #[test]
     fn keeps_a_wide_window_handle_intact() {
-
-        let rows = build_rows(vec![win(4_295_032_833, "editor", r"C:\editor.exe", "draft.txt")]);
+        let rows = build_rows(vec![win(
+            4_295_032_833,
+            "editor",
+            r"C:\editor.exe",
+            "draft.txt",
+        )]);
 
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].app.id, "4295032833");
@@ -316,7 +303,6 @@ mod tests {
 
     #[test]
     fn splits_hits_from_misses_and_deduplicates() {
-
         let cache = Mutex::new(HashMap::from([(
             r"C:\chrome.exe".to_string(),
             "data:image/png;base64,AAA".to_string(),
@@ -337,11 +323,13 @@ mod tests {
 
     #[test]
     fn warm_cache_reports_no_misses() {
-
         let cache = Mutex::new(HashMap::new());
         store(
             &cache,
-            &[(r"C:\a.exe".to_string(), "data:image/png;base64,AAA".to_string())],
+            &[(
+                r"C:\a.exe".to_string(),
+                "data:image/png;base64,AAA".to_string(),
+            )],
         );
 
         let (hits, misses) = split_cached(&cache, &[r"C:\a.exe".to_string()]);
@@ -352,7 +340,6 @@ mod tests {
 
     #[test]
     fn poisoned_cache_degrades_to_no_icons() {
-
         let cache: Arc<Mutex<HashMap<String, String>>> = Arc::new(Mutex::new(HashMap::new()));
 
         let held = Arc::clone(&cache);
@@ -376,7 +363,6 @@ mod tests {
 
     #[test]
     fn extraction_script_quotes_paths_safely() {
-
         let script = extraction_script(&[
             r"C:\Program Files\app.exe".to_string(),
             r"C:\Bob's Tools\t.exe".to_string(),
@@ -391,27 +377,34 @@ mod tests {
             "single quote must be doubled, got: {script}"
         );
         assert!(!script.contains("bad\npath"));
-        assert!(!script.contains("@(,"), "empty path left a hole in the array");
+        assert!(
+            !script.contains("@(,"),
+            "empty path left a hole in the array"
+        );
         assert!(script.contains("ExtractAssociatedIcon"));
     }
 
     #[test]
     fn parses_icon_pairs_into_data_uris() {
-
         let stdout = "C:\\a.exe\tQUJD\n\nC:\\b.exe\t\nmalformed\nC:\\c.exe\tWFla";
 
         assert_eq!(
             parse_icon_pairs(stdout),
             vec![
-                (r"C:\a.exe".to_string(), "data:image/png;base64,QUJD".to_string()),
-                (r"C:\c.exe".to_string(), "data:image/png;base64,WFla".to_string()),
+                (
+                    r"C:\a.exe".to_string(),
+                    "data:image/png;base64,QUJD".to_string()
+                ),
+                (
+                    r"C:\c.exe".to_string(),
+                    "data:image/png;base64,WFla".to_string()
+                ),
             ]
         );
     }
 
     #[test]
     fn rekeys_icons_by_process_name() {
-
         let rows = build_rows(vec![
             win(1, "chrome", r"C:\chrome.exe", "Inbox"),
             win(2, "chrome", r"C:\chrome.exe", "Docs"),
@@ -426,7 +419,10 @@ mod tests {
         let icons = icons_by_app(&rows, &by_path);
 
         assert_eq!(icons.len(), 1, "one entry per app, not per window");
-        assert_eq!(icons.get("chrome").map(String::as_str), Some("data:image/png;base64,AAA"));
+        assert_eq!(
+            icons.get("chrome").map(String::as_str),
+            Some("data:image/png;base64,AAA")
+        );
         assert!(!icons.contains_key("elevated"), "no path means no icon");
     }
 }

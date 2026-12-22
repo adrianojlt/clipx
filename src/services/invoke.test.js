@@ -24,7 +24,7 @@ afterEach(() => {
 const settle = async (promise) => {
   const done = promise.then(
     (value) => ({ value }),
-    (error) => ({ error }),
+    (error) => ({ error })
   );
   await vi.runAllTimersAsync();
   return done;
@@ -33,11 +33,10 @@ const settle = async (promise) => {
 const notManaged = () =>
   new Error(
     "state not managed for field `state` on command `list_open_apps`. " +
-      "You must call `.manage()` before using this command",
+      "You must call `.manage()` before using this command"
   );
 
 describe("invoke", () => {
-
   it("passes the command and args straight through when nothing fails", async () => {
     tauriInvoke.mockResolvedValue({ apps: [] });
 

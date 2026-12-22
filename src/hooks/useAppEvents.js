@@ -54,7 +54,6 @@ export function useAppEvents({
     const unlisteners = [];
 
     const setupListeners = async () => {
-
       await onLoadClipboard();
 
       if (cancelled) return;
@@ -64,7 +63,10 @@ export function useAppEvents({
         await onLoadClipboard();
       });
 
-      if (cancelled) { u1(); return; }
+      if (cancelled) {
+        u1();
+        return;
+      }
 
       unlisteners.push(u1);
 
@@ -72,12 +74,14 @@ export function useAppEvents({
         await onLoadClipboard();
       });
 
-      if (cancelled) { u2(); return; }
+      if (cancelled) {
+        u2();
+        return;
+      }
 
       unlisteners.push(u2);
 
       const u3 = await listen("main-window-shown", async (event) => {
-
         const nextMode = event.payload?.mode === "apps" ? "apps" : "clipboard";
 
         // Set before the mode, so the list never renders unscoped for a frame.
@@ -107,12 +111,14 @@ export function useAppEvents({
         holdToSelect.markListReady();
       });
 
-      if (cancelled) { u3(); return; }
+      if (cancelled) {
+        u3();
+        return;
+      }
 
       unlisteners.push(u3);
 
       const u4 = await listen("settings-changed", async (event) => {
-
         if (event.payload === "theme") {
           await applyTheme();
           return;
@@ -121,7 +127,10 @@ export function useAppEvents({
         onLoadTabShortcuts();
       });
 
-      if (cancelled) { u4(); return; }
+      if (cancelled) {
+        u4();
+        return;
+      }
 
       unlisteners.push(u4);
 
@@ -130,7 +139,10 @@ export function useAppEvents({
         onSetRecordingPaused(event.payload === true);
       });
 
-      if (cancelled) { u5(); return; }
+      if (cancelled) {
+        u5();
+        return;
+      }
 
       unlisteners.push(u5);
     };
@@ -142,7 +154,21 @@ export function useAppEvents({
       clearTimeout(retryTimer);
       unlisteners.forEach((fn) => fn());
     };
-  }, [onLoadData, onLoadApps, onLoadHistory, onLoadClipboard, onLoadTabShortcuts, onLoadRecordingPaused, onSetRecordingPaused, onClearSearch, onSetMode, onSetAppScope, onWindowShown, holdToSelect, appsSearchRef]);
+  }, [
+    onLoadData,
+    onLoadApps,
+    onLoadHistory,
+    onLoadClipboard,
+    onLoadTabShortcuts,
+    onLoadRecordingPaused,
+    onSetRecordingPaused,
+    onClearSearch,
+    onSetMode,
+    onSetAppScope,
+    onWindowShown,
+    holdToSelect,
+    appsSearchRef,
+  ]);
 
   useEffect(() => {
     const onKey = async (e) => {
@@ -162,9 +188,7 @@ export function useAppEvents({
   }, []);
 
   useEffect(() => {
-
     const onKey = (e) => {
-
       if (mode !== "clipboard") return;
 
       const tag = e.target.tagName;
@@ -188,7 +212,6 @@ export function useAppEvents({
 
   useEffect(() => {
     const onKey = (e) => {
-
       if (mode !== "clipboard") return;
 
       if (!matchesShortcut(e, tabShortcutFind)) return;
@@ -199,8 +222,8 @@ export function useAppEvents({
         activeTab === "pinned"
           ? pinnedSearchRef
           : activeTab === "sessions"
-          ? sessionsSearchRef
-          : historySearchRef;
+            ? sessionsSearchRef
+            : historySearchRef;
 
       ref.current?.focus();
     };
@@ -215,7 +238,6 @@ export function useAppEvents({
   // than left to the browser after the focus moves, which engines do not agree on.
   useEffect(() => {
     const onKey = (e) => {
-
       if (mode !== "clipboard") return;
 
       const tag = e.target.tagName;
@@ -230,8 +252,8 @@ export function useAppEvents({
         activeTab === "pinned"
           ? [pinnedSearchRef, setPinnedSearch]
           : activeTab === "sessions"
-          ? [sessionsSearchRef, setSessionsSearch]
-          : [historySearchRef, setHistorySearch];
+            ? [sessionsSearchRef, setSessionsSearch]
+            : [historySearchRef, setHistorySearch];
 
       e.preventDefault();
       setSearch((s) => s + e.key);
@@ -240,14 +262,21 @@ export function useAppEvents({
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, activeTab, pinnedSearchRef, historySearchRef, sessionsSearchRef, setPinnedSearch, setHistorySearch, setSessionsSearch]);
+  }, [
+    mode,
+    activeTab,
+    pinnedSearchRef,
+    historySearchRef,
+    sessionsSearchRef,
+    setPinnedSearch,
+    setHistorySearch,
+    setSessionsSearch,
+  ]);
 
   useEffect(() => {
-
     let timeout;
 
     const onResize = () => {
-
       clearTimeout(timeout);
 
       timeout = setTimeout(async () => {
@@ -267,11 +296,8 @@ export function useAppEvents({
     };
   }, []);
 
-
   useEffect(() => {
-
     const onKey = (e) => {
-
       const tag = e.target.tagName;
 
       if (mode !== "clipboard") return;
@@ -281,7 +307,6 @@ export function useAppEvents({
       const num = parseInt(e.key);
 
       if (num >= 1 && num <= 9 && !e.metaKey && !e.ctrlKey && !e.altKey) {
-
         const index = num - 1;
 
         if (activeTab === "sessions" && index < filteredSessions.length) {
@@ -301,12 +326,18 @@ export function useAppEvents({
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, activeTab, filteredPinned, filteredHistory, filteredSessions, onCopy, onActivateSession]);
+  }, [
+    mode,
+    activeTab,
+    filteredPinned,
+    filteredHistory,
+    filteredSessions,
+    onCopy,
+    onActivateSession,
+  ]);
 
   useEffect(() => {
-
     const onKey = (e) => {
-
       if (mode !== "apps") return;
 
       const tag = e.target.tagName;
@@ -317,7 +348,6 @@ export function useAppEvents({
       const num = parseInt(e.key);
 
       if (num >= 1 && num <= 9 && !e.metaKey && !e.ctrlKey && !e.altKey) {
-
         const index = num - 1;
 
         if (index < filteredApps.length) {

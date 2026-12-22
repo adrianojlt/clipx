@@ -7,7 +7,6 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 #[tauri::command]
 pub fn get_history(state: State<AppState>) -> Result<Vec<ClipboardItem>, AppError> {
-
     let limit = state
         .settings
         .lock()
@@ -35,7 +34,6 @@ pub fn get_history(state: State<AppState>) -> Result<Vec<ClipboardItem>, AppErro
 }
 
 pub(crate) fn read_clipboard_on_main_thread(app: &AppHandle) -> Result<String, AppError> {
-
     let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
     let app_inner = app.clone();
 
@@ -54,8 +52,10 @@ pub fn get_clipboard(app: AppHandle) -> Result<String, AppError> {
     read_clipboard_on_main_thread(&app)
 }
 
-pub(crate) fn delete_history_item_impl(conn: &rusqlite::Connection, id: i64) -> Result<(), AppError> {
-
+pub(crate) fn delete_history_item_impl(
+    conn: &rusqlite::Connection,
+    id: i64,
+) -> Result<(), AppError> {
     if id <= 0 {
         return Err(AppError::Validation("Invalid id".into()));
     }
@@ -89,7 +89,6 @@ fn clear_history_impl(conn: &rusqlite::Connection) -> Result<usize, AppError> {
 /// The tray handler runs on the main thread, so the dialog must use the
 /// callback form rather than `blocking_show`.
 pub(crate) fn confirm_clear_history(app: &AppHandle) {
-
     let count = {
         let state = app.state::<AppState>();
         lock_db(&state).and_then(|conn| count_history_impl(&conn))
@@ -151,24 +150,41 @@ mod tests {
     #[test]
     fn delete_history_item_invalid_id() {
         let conn = setup();
-        assert!(matches!(delete_history_item_impl(&conn, 0), Err(AppError::Validation(_))));
-        assert!(matches!(delete_history_item_impl(&conn, -1), Err(AppError::Validation(_))));
+        assert!(matches!(
+            delete_history_item_impl(&conn, 0),
+            Err(AppError::Validation(_))
+        ));
+        assert!(matches!(
+            delete_history_item_impl(&conn, -1),
+            Err(AppError::Validation(_))
+        ));
     }
 
     #[test]
     fn delete_history_item_not_found() {
         let conn = setup();
-        assert!(matches!(delete_history_item_impl(&conn, 999), Err(AppError::NotFound(999))));
+        assert!(matches!(
+            delete_history_item_impl(&conn, 999),
+            Err(AppError::NotFound(999))
+        ));
     }
 
     #[test]
     fn delete_history_item_success() {
         let conn = setup();
-        conn.execute("INSERT INTO clipboard_history (content) VALUES ('hello')", []).unwrap();
+        conn.execute(
+            "INSERT INTO clipboard_history (content) VALUES ('hello')",
+            [],
+        )
+        .unwrap();
         let id = conn.last_insert_rowid();
         assert!(delete_history_item_impl(&conn, id).is_ok());
         let count: i64 = conn
-            .query_row("SELECT COUNT(*) FROM clipboard_history WHERE id = ?1", [id], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM clipboard_history WHERE id = ?1",
+                [id],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(count, 0);
     }
@@ -176,11 +192,18 @@ mod tests {
     #[test]
     fn clear_history_keeps_pinned_and_sessions() {
         let conn = setup();
-        conn.execute("INSERT INTO clipboard_history (content) VALUES ('a'), ('b')", []).unwrap();
-        conn.execute("INSERT INTO clipboard_pinned (content) VALUES ('p')", []).unwrap();
-        conn.execute("INSERT INTO sessions (name) VALUES ('s')", []).unwrap();
+        conn.execute(
+            "INSERT INTO clipboard_history (content) VALUES ('a'), ('b')",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO clipboard_pinned (content) VALUES ('p')", [])
+            .unwrap();
+        conn.execute("INSERT INTO sessions (name) VALUES ('s')", [])
+            .unwrap();
         let count = |table: &str| -> i64 {
-            conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0)).unwrap()
+            conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+                .unwrap()
         };
         let sessions = count("sessions");
         assert_eq!(count_history_impl(&conn).unwrap(), 2);

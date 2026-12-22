@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { pinItem, deleteHistoryItem, pinItemToSession, logError } from "../services/clipboardService";
+import {
+  pinItem,
+  deleteHistoryItem,
+  pinItemToSession,
+  logError,
+} from "../services/clipboardService";
 import HistoryItem from "./HistoryItem";
 import { useListSelection } from "../hooks/useListSelection";
 

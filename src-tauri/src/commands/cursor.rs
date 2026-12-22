@@ -17,7 +17,6 @@ pub struct CursorPoint {
 /// popup appeared, so no pointer event ever fired.
 #[tauri::command]
 pub fn get_cursor_client_position(app: tauri::AppHandle) -> Result<CursorPoint, AppError> {
-
     let win = app
         .get_webview_window("main")
         .ok_or_else(|| AppError::Window("main window not found".into()))?;

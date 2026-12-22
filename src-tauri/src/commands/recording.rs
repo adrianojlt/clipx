@@ -9,7 +9,6 @@ pub(crate) const EVENT_RECORDING_PAUSED_CHANGED: &str = "recording-paused-change
 /// the poll loop reads, the tray check mark, and an event for an open popup.
 /// Tray and popup stay in sync only because both go through here.
 pub(crate) fn apply_recording_paused(app: &AppHandle, paused: bool) {
-
     let state = app.state::<AppState>();
 
     state.recording_paused.store(paused, Ordering::SeqCst);
@@ -22,7 +21,10 @@ pub(crate) fn apply_recording_paused(app: &AppHandle, paused: bool) {
         }
     }
 
-    log::info!("clipboard recording {}", if paused { "paused" } else { "resumed" });
+    log::info!(
+        "clipboard recording {}",
+        if paused { "paused" } else { "resumed" }
+    );
 
     let _ = app.emit(EVENT_RECORDING_PAUSED_CHANGED, paused);
 }

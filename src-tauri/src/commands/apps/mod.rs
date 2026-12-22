@@ -28,7 +28,6 @@ pub struct OpenAppsResult {
 const MAX_APP_LEN: usize = 256;
 
 fn validate_app(app: &str) -> Result<(), AppError> {
-
     if app.is_empty() {
         return Err(AppError::Validation("app name is empty".into()));
     }
@@ -46,7 +45,6 @@ fn validate_app(app: &str) -> Result<(), AppError> {
 /// Record one switch to `app`, validating the key on the way in: this is the
 /// only path that ever creates a row.
 fn record_use(state: &State<'_, AppState>, app: &str) -> Result<(), AppError> {
-
     validate_app(app)?;
 
     let conn = lock_db(state)?;
@@ -58,7 +56,6 @@ fn record_use(state: &State<'_, AppState>, app: &str) -> Result<(), AppError> {
 // blocking subprocess and must not freeze the UI event loop.
 #[tauri::command]
 pub async fn list_open_apps(state: State<'_, AppState>) -> Result<OpenAppsResult, AppError> {
-
     let mut result = platform::list_open_apps()?;
 
     // The ordering is a nicety and the list is the feature, so a database
@@ -84,7 +81,6 @@ pub async fn focus_app(
     app: String,
     state: State<'_, AppState>,
 ) -> Result<(), AppError> {
-
     platform::focus_app(&id)?;
 
     // The switch already happened and the window is up. Nothing about recording
@@ -103,7 +99,6 @@ pub async fn focus_app(
 const CYCLE_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(90);
 
 fn cycle_allowed() -> bool {
-
     static LAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
 
     // A poisoned lock would disable the hotkey for the rest of the process;
@@ -144,7 +139,6 @@ pub(crate) fn active_app_name() -> Option<String> {
 /// way through a held chord would otherwise fire a forward step on top of the
 /// reverse one already in flight.
 pub(crate) fn cycle_windows(reverse: bool) {
-
     if !cycle_allowed() {
         return;
     }
@@ -191,7 +185,6 @@ mod usage {
     /// when a boundary is crossed, so the top of the list holds still for hours
     /// and the `1`-`9` keys stay usable from muscle memory.
     pub fn score(uses: i64, last_used: i64, now: i64) -> f64 {
-
         let age = now - last_used;
 
         let weight = if age <= HOUR {
@@ -214,7 +207,6 @@ mod usage {
     /// alphabetical placement, and the several windows of one app share a score
     /// and are already adjacent, so they stay grouped and in title order.
     pub fn apply_order(apps: &mut [OpenApp], scores: &HashMap<String, (i64, i64)>, now: i64) {
-
         let score_of = |a: &OpenApp| {
             scores
                 .get(&a.app)
@@ -224,11 +216,14 @@ mod usage {
         // `partial_cmp` cannot see a NaN here (`uses` is an integer and the
         // weights are literals); the fallback keeps the comparator total rather
         // than risking a panic on a contract violation.
-        apps.sort_by(|a, b| score_of(b).partial_cmp(&score_of(a)).unwrap_or(Ordering::Equal));
+        apps.sort_by(|a, b| {
+            score_of(b)
+                .partial_cmp(&score_of(a))
+                .unwrap_or(Ordering::Equal)
+        });
     }
 
     pub fn load_scores(conn: &Connection) -> Result<HashMap<String, (i64, i64)>, AppError> {
-
         let mut stmt = conn.prepare("SELECT app, uses, last_used FROM app_usage")?;
 
         let rows = stmt.query_map([], |row| {
@@ -239,7 +234,6 @@ mod usage {
     }
 
     pub fn bump(conn: &Connection, app: &str, now: i64) -> Result<(), AppError> {
-
         conn.execute(
             "INSERT INTO app_usage (app, uses, last_used) VALUES (?1, 1, ?2) \
              ON CONFLICT(app) DO UPDATE SET uses = uses + 1, last_used = ?2",
@@ -367,14 +361,23 @@ mod tests {
 
         assert_eq!(
             names(&apps),
-            vec!["Chrome - Docs", "Chrome - Inbox", "Slack - general", "Zed - main"]
+            vec![
+                "Chrome - Docs",
+                "Chrome - Inbox",
+                "Slack - general",
+                "Zed - main"
+            ]
         );
     }
 
     // The "nothing learned yet, behave exactly as today" guarantee.
     #[test]
     fn a_list_with_no_scores_is_left_identical() {
-        let original = vec![app("Chrome", "Inbox"), app("Slack", "general"), app("Zed", "main")];
+        let original = vec![
+            app("Chrome", "Inbox"),
+            app("Slack", "general"),
+            app("Zed", "main"),
+        ];
         let mut apps = original.clone();
 
         apply_order(&mut apps, &HashMap::new(), NOW);

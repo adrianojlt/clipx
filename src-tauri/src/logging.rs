@@ -7,7 +7,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const MAX_LOG_BYTES: u64 = 5 * 1024 * 1024;
 
 pub fn init_logging(app_data_dir: &std::path::Path) -> Result<(), AppError> {
-
     let log_dir = app_data_dir.join("logs");
 
     std::fs::create_dir_all(&log_dir).map_err(|e| {
@@ -20,9 +19,7 @@ pub fn init_logging(app_data_dir: &std::path::Path) -> Result<(), AppError> {
     let log_path = log_dir.join("clipx.log");
 
     if let Ok(meta) = std::fs::metadata(&log_path) {
-
         if meta.len() > MAX_LOG_BYTES {
-
             let ts = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .map(|d| d.as_secs())

@@ -83,9 +83,10 @@ pub struct ImportPreview {
 }
 
 fn read_all(conn: &Connection) -> Result<ExportFile, AppError> {
-
     let exported_at: String =
-        conn.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now')", [], |r| r.get(0))?;
+        conn.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now')", [], |r| {
+            r.get(0)
+        })?;
 
     let clipboard_history = conn
         .prepare("SELECT id, content, created_at FROM clipboard_history ORDER BY id")?
@@ -147,7 +148,6 @@ fn read_all(conn: &Connection) -> Result<ExportFile, AppError> {
 /// Import replaces, so it deletes before it writes. Anything that would fail
 /// mid-insert has to be caught here, while the existing rows are still intact.
 fn parse_export(json: &str) -> Result<ExportFile, AppError> {
-
     let file: ExportFile = serde_json::from_str(json)?;
 
     if file.version > EXPORT_VERSION {
@@ -159,17 +159,22 @@ fn parse_export(json: &str) -> Result<ExportFile, AppError> {
 
     let mut session_ids = HashSet::new();
     for s in &file.sessions {
-
         if s.id <= 0 {
             return Err(AppError::Validation(format!("Invalid session id {}", s.id)));
         }
 
         if !session_ids.insert(s.id) {
-            return Err(AppError::Validation(format!("Duplicate session id {}", s.id)));
+            return Err(AppError::Validation(format!(
+                "Duplicate session id {}",
+                s.id
+            )));
         }
 
         if s.name.trim().is_empty() {
-            return Err(AppError::Validation(format!("Session {} has an empty name", s.id)));
+            return Err(AppError::Validation(format!(
+                "Session {} has an empty name",
+                s.id
+            )));
         }
     }
 
@@ -185,7 +190,10 @@ fn parse_export(json: &str) -> Result<ExportFile, AppError> {
     let mut history_ids = HashSet::new();
     for h in &file.clipboard_history {
         if !history_ids.insert(h.id) {
-            return Err(AppError::Validation(format!("Duplicate history id {}", h.id)));
+            return Err(AppError::Validation(format!(
+                "Duplicate history id {}",
+                h.id
+            )));
         }
         validate_content(&h.content, "History")?;
     }
@@ -194,9 +202,11 @@ fn parse_export(json: &str) -> Result<ExportFile, AppError> {
     let mut pinned_keys = HashSet::new();
 
     for p in &file.clipboard_pinned {
-
         if !pinned_ids.insert(p.id) {
-            return Err(AppError::Validation(format!("Duplicate pinned id {}", p.id)));
+            return Err(AppError::Validation(format!(
+                "Duplicate pinned id {}",
+                p.id
+            )));
         }
 
         if !session_ids.contains(&p.session_id) {
@@ -255,7 +265,6 @@ fn truncate_history(file: &mut ExportFile, limit: usize) {
 /// Wipe the three data tables and insert the file's rows verbatim, in one
 /// transaction. Any error rolls back and leaves the database as it was.
 fn write_all(conn: &mut Connection, file: &ExportFile) -> Result<(), AppError> {
-
     let tx = conn.transaction()?;
 
     tx.execute("DELETE FROM clipboard_pinned", [])?;
@@ -325,7 +334,6 @@ fn history_limit(state: &State<AppState>) -> Result<usize, AppError> {
 
 #[tauri::command]
 pub fn export_data(path: String, state: State<AppState>) -> Result<ExportSummary, AppError> {
-
     let file = {
         let conn = lock_db(&state)?;
         read_all(&conn)?
@@ -351,7 +359,6 @@ pub fn export_data(path: String, state: State<AppState>) -> Result<ExportSummary
 
 #[tauri::command]
 pub fn preview_import(path: String, state: State<AppState>) -> Result<ImportPreview, AppError> {
-
     let file = parse_export(&std::fs::read_to_string(&path)?)?;
     let limit = history_limit(&state)?;
 
@@ -364,15 +371,16 @@ pub fn preview_import(path: String, state: State<AppState>) -> Result<ImportPrev
         history_to_import: file.clipboard_history.len().min(limit),
         file_sessions: file.sessions.len(),
         file_pinned: file.clipboard_pinned.len(),
-        current_history: conn.query_row("SELECT COUNT(*) FROM clipboard_history", [], |r| r.get(0))?,
+        current_history: conn
+            .query_row("SELECT COUNT(*) FROM clipboard_history", [], |r| r.get(0))?,
         current_sessions: conn.query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0))?,
-        current_pinned: conn.query_row("SELECT COUNT(*) FROM clipboard_pinned", [], |r| r.get(0))?,
+        current_pinned: conn
+            .query_row("SELECT COUNT(*) FROM clipboard_pinned", [], |r| r.get(0))?,
     })
 }
 
 #[tauri::command]
 pub fn import_data(path: String, state: State<AppState>) -> Result<ExportSummary, AppError> {
-
     // Re-read and re-validate rather than trusting anything carried back from
     // the preview call, so the file on disk is always the thing that lands.
     let mut file = parse_export(&std::fs::read_to_string(&path)?)?;
@@ -410,8 +418,10 @@ mod tests {
 
     fn seeded() -> Connection {
         let conn = setup();
-        conn.execute("INSERT INTO clipboard_history (content) VALUES ('one')", []).unwrap();
-        conn.execute("INSERT INTO clipboard_history (content) VALUES ('two')", []).unwrap();
+        conn.execute("INSERT INTO clipboard_history (content) VALUES ('one')", [])
+            .unwrap();
+        conn.execute("INSERT INTO clipboard_history (content) VALUES ('two')", [])
+            .unwrap();
         conn.execute(
             "INSERT INTO clipboard_pinned (content, session_id, description, sort_order) \
              VALUES ('kept', 1, 'a note', 3)",
@@ -448,7 +458,10 @@ mod tests {
                     |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
                 )
                 .unwrap();
-        assert_eq!((id, content, session_id, description, sort_order), (1, "kept".into(), 1, "a note".into(), 3));
+        assert_eq!(
+            (id, content, session_id, description, sort_order),
+            (1, "kept".into(), 1, "a note".into(), 3)
+        );
     }
 
     #[test]
@@ -457,25 +470,46 @@ mod tests {
         let json = serde_json::to_string(&read_all(&source).unwrap()).unwrap();
 
         let mut target = setup();
-        target.execute("INSERT INTO clipboard_history (content) VALUES ('stale')", []).unwrap();
         target
-            .execute("INSERT INTO sessions (name, sort_order) VALUES ('Extra', 9)", [])
+            .execute(
+                "INSERT INTO clipboard_history (content) VALUES ('stale')",
+                [],
+            )
+            .unwrap();
+        target
+            .execute(
+                "INSERT INTO sessions (name, sort_order) VALUES ('Extra', 9)",
+                [],
+            )
             .unwrap();
 
         write_all(&mut target, &parse_export(&json).unwrap()).unwrap();
 
         let stale: i64 = target
-            .query_row("SELECT COUNT(*) FROM clipboard_history WHERE content = 'stale'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM clipboard_history WHERE content = 'stale'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
-        assert_eq!(stale, 0, "replace must not leave pre-existing history behind");
+        assert_eq!(
+            stale, 0,
+            "replace must not leave pre-existing history behind"
+        );
 
-        let sessions: i64 = target.query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0)).unwrap();
-        assert_eq!(sessions, 1, "replace must not leave pre-existing sessions behind");
+        let sessions: i64 = target
+            .query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(
+            sessions, 1,
+            "replace must not leave pre-existing sessions behind"
+        );
     }
 
     #[test]
     fn newer_version_is_refused() {
-        let json = r#"{"version":99,"exported_at":"","sessions":[{"id":1,"name":"F","is_global":true}]}"#;
+        let json =
+            r#"{"version":99,"exported_at":"","sessions":[{"id":1,"name":"F","is_global":true}]}"#;
         let err = parse_export(json).unwrap_err();
         assert!(matches!(err, AppError::Validation(_)));
         assert!(err.to_string().contains("newer version"));
@@ -561,9 +595,21 @@ mod tests {
             version: EXPORT_VERSION,
             exported_at: String::new(),
             clipboard_history: vec![
-                HistoryRow { id: 1, content: "oldest".into(), created_at: "2026-01-01 00:00:00".into() },
-                HistoryRow { id: 2, content: "middle".into(), created_at: "2026-01-02 00:00:00".into() },
-                HistoryRow { id: 3, content: "newest".into(), created_at: "2026-01-03 00:00:00".into() },
+                HistoryRow {
+                    id: 1,
+                    content: "oldest".into(),
+                    created_at: "2026-01-01 00:00:00".into(),
+                },
+                HistoryRow {
+                    id: 2,
+                    content: "middle".into(),
+                    created_at: "2026-01-02 00:00:00".into(),
+                },
+                HistoryRow {
+                    id: 3,
+                    content: "newest".into(),
+                    created_at: "2026-01-03 00:00:00".into(),
+                },
             ],
             sessions: vec![],
             clipboard_pinned: vec![],
@@ -571,7 +617,11 @@ mod tests {
 
         truncate_history(&mut file, 2);
 
-        let kept: Vec<&str> = file.clipboard_history.iter().map(|h| h.content.as_str()).collect();
+        let kept: Vec<&str> = file
+            .clipboard_history
+            .iter()
+            .map(|h| h.content.as_str())
+            .collect();
         assert_eq!(kept, vec!["newest", "middle"]);
     }
 
@@ -591,7 +641,11 @@ mod tests {
         write_all(&mut target, &parse_export(json).unwrap()).unwrap();
 
         let active: i64 = target
-            .query_row("SELECT COUNT(*) FROM sessions WHERE is_active = 1", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM sessions WHERE is_active = 1",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(active, 1);
     }

@@ -1,5 +1,12 @@
 import { useState, useRef, useEffect } from "react";
-import { reorderSessions, createSession, deleteSession, activateSession, renameSession, logError } from "../services/clipboardService";
+import {
+  reorderSessions,
+  createSession,
+  deleteSession,
+  activateSession,
+  renameSession,
+  logError,
+} from "../services/clipboardService";
 import { useDragReorder } from "../hooks/useDragReorder";
 import SessionItem from "./SessionItem";
 

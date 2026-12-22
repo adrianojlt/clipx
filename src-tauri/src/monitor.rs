@@ -8,7 +8,6 @@ use tauri::{AppHandle, Emitter, Manager};
 pub(crate) const EVENT_CLIPBOARD_CHANGED: &str = "clipboard-changed";
 
 pub fn start_clipboard_monitor(app: AppHandle) {
-
     let (tx, rx) = mpsc::channel::<String>();
 
     let state = app.state::<AppState>();
@@ -69,11 +68,7 @@ pub fn start_clipboard_monitor(app: AppHandle) {
 
             let state = app_writer.state::<AppState>();
 
-            let limit = state
-                .settings
-                .lock()
-                .map(|s| s.history_limit)
-                .unwrap_or(20) as i64;
+            let limit = state.settings.lock().map(|s| s.history_limit).unwrap_or(20) as i64;
 
             let result: rusqlite::Result<()> = match state.db_monitor.lock() {
                 Err(e) => {
@@ -83,10 +78,7 @@ pub fn start_clipboard_monitor(app: AppHandle) {
                 Ok(mut conn) => (|| {
                     let tx = conn.transaction()?;
 
-                    tx.execute(
-                        "DELETE FROM clipboard_history WHERE content = ?1",
-                        [&text],
-                    )?;
+                    tx.execute("DELETE FROM clipboard_history WHERE content = ?1", [&text])?;
 
                     tx.execute(
                         "INSERT INTO clipboard_history (content) VALUES (?1)",

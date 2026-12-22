@@ -4,9 +4,7 @@ use tauri::command;
 const MAX_FRONTEND_MSG: usize = 4096;
 
 fn sanitize_frontend_message(message: &str) -> String {
-
     let truncated = if message.len() > MAX_FRONTEND_MSG {
-
         let mut end = MAX_FRONTEND_MSG;
 
         while !message.is_char_boundary(end) {
@@ -18,12 +16,14 @@ fn sanitize_frontend_message(message: &str) -> String {
         message
     };
 
-    truncated.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r")
+    truncated
+        .replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
 }
 
 #[command]
 pub fn log_frontend_error(level: String, message: String) {
-
     let level = match level.as_str() {
         "error" => Level::Error,
         "warn" => Level::Warn,

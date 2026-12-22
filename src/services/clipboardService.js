@@ -26,7 +26,8 @@ export const deleteHistoryItem = (id) => invoke("delete_history_item", { id });
 
 export const unpinItem = (id) => invoke("unpin_item", { id });
 
-export const updatePinnedDescription = (id, description) => invoke("update_pinned_description", { id, description });
+export const updatePinnedDescription = (id, description) =>
+  invoke("update_pinned_description", { id, description });
 
 export const togglePinnedHidden = (id) => invoke("toggle_pinned_hidden", { id });
 
@@ -34,7 +35,8 @@ export const reorderPinned = (items) => invoke("reorder_pinned", { items });
 
 export const updateShortcut = (shortcut) => invoke("update_shortcut", { shortcut });
 
-export const updateOpenAppsShortcut = (shortcut) => invoke("update_open_apps_shortcut", { shortcut });
+export const updateOpenAppsShortcut = (shortcut) =>
+  invoke("update_open_apps_shortcut", { shortcut });
 
 export const updateActiveAppWindowsShortcut = (shortcut) =>
   invoke("update_active_app_windows_shortcut", { shortcut });
@@ -58,7 +60,8 @@ export const activateSession = (id) => invoke("activate_session", { id });
 
 export const reorderSessions = (items) => invoke("reorder_sessions", { items });
 
-export const pinItemToSession = (content, sessionId, description) => invoke("pin_item_to_session", { content, sessionId, description });
+export const pinItemToSession = (content, sessionId, description) =>
+  invoke("pin_item_to_session", { content, sessionId, description });
 
 // Resolves to { apps, icons }: icons is a side map of app identity to PNG data
 // URI, kept out of the rows so a many-window app does not repeat its own icon.

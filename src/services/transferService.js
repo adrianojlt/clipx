@@ -17,7 +17,6 @@ export const exportData = (path) => call("export_data", path);
 // The backend speaks snake_case. Mapping here keeps the serde field names from
 // reaching components, so renaming a Rust field breaks one file instead of two.
 export const previewImport = async (path) => {
-
   const preview = await call("preview_import", path);
 
   return {

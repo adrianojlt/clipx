@@ -81,7 +81,8 @@ function App() {
   const appsSearchRef = useRef(null);
 
   const filteredHistory = useMemo(
-    () => history.filter((item) => item.content.toLowerCase().includes(historySearch.toLowerCase())),
+    () =>
+      history.filter((item) => item.content.toLowerCase().includes(historySearch.toLowerCase())),
     [history, historySearch]
   );
 
@@ -121,7 +122,12 @@ function App() {
     if (loadingRef.current) return;
     loadingRef.current = true;
     try {
-      const [h, p, gp, s] = await Promise.all([getHistory(), getPinned(), getGlobalPinned(), getSessions()]);
+      const [h, p, gp, s] = await Promise.all([
+        getHistory(),
+        getPinned(),
+        getGlobalPinned(),
+        getSessions(),
+      ]);
       setHistory(h);
       setPinned(p);
       setGlobalPinned(gp);
@@ -205,16 +211,19 @@ function App() {
 
   // `invertPaste` is true for a pick made with Alt (Option on macOS) held: it
   // flips the auto_paste setting for this pick, decided in the backend.
-  const handleCopy = useCallback(async (text, invertPaste = false) => {
-    await writeText(text);
-    // Keep the window open when pinned; only auto-hide in the unpinned popup mode.
-    // Pasting is tied to the hide: in a pinned mode ClipX keeps focus, and the
-    // paste would land in ClipX itself.
-    if (pinMode === "none") {
-      await getCurrentWindow().hide();
-      await pasteIntoActiveApp(invertPaste);
-    }
-  }, [pinMode]);
+  const handleCopy = useCallback(
+    async (text, invertPaste = false) => {
+      await writeText(text);
+      // Keep the window open when pinned; only auto-hide in the unpinned popup mode.
+      // Pasting is tied to the hide: in a pinned mode ClipX keeps focus, and the
+      // paste would land in ClipX itself.
+      if (pinMode === "none") {
+        await getCurrentWindow().hide();
+        await pasteIntoActiveApp(invertPaste);
+      }
+    },
+    [pinMode]
+  );
 
   // Takes the row rather than its fields: `id` raises the window, `app` is the
   // process name the backend records the switch under. The hold-and-release
@@ -239,9 +248,12 @@ function App() {
     pinLabelTimer.current = setTimeout(() => setShowPinLabel(false), 1500);
   }, []);
 
-  useEffect(() => () => {
-    if (pinLabelTimer.current) clearTimeout(pinLabelTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (pinLabelTimer.current) clearTimeout(pinLabelTimer.current);
+    },
+    []
+  );
 
   // Update check. Stays silent in the UI whatever happens: a clipboard manager
   // must not interrupt the user because a version lookup failed.
@@ -254,7 +266,6 @@ function App() {
   const lastCheckedAtRef = useRef(0);
 
   const checkForUpdates = useCallback(async ({ force = false } = {}) => {
-
     if (!force && Date.now() - lastCheckedAtRef.current < UPDATE_RECHECK_INTERVAL_MS) return;
 
     lastCheckedAtRef.current = Date.now();
@@ -290,7 +301,6 @@ function App() {
   }, [showCount]);
 
   const dismissUpdate = useCallback(async () => {
-
     const version = update?.version;
 
     setUpdate(null);
@@ -306,14 +316,17 @@ function App() {
     loadApps();
   }, [loadApps]);
 
-  const handleActivateSession = useCallback(async (id) => {
-    try {
-      await activateSession(id);
-      await loadData();
-    } catch (e) {
-      await logError("error", `Failed to activate session: ${e}`);
-    }
-  }, [loadData]);
+  const handleActivateSession = useCallback(
+    async (id) => {
+      try {
+        await activateSession(id);
+        await loadData();
+      } catch (e) {
+        await logError("error", `Failed to activate session: ${e}`);
+      }
+    },
+    [loadData]
+  );
 
   useAppEvents({
     activeTab,
@@ -497,63 +510,63 @@ function App() {
       )}
       {mode === "clipboard" && (
         <>
-      <div className="tabs">
-        <button
-          className={activeTab === "pinned" ? "active" : ""}
-          onClick={() => setActiveTab("pinned")}
-        >
-          Pinned
-        </button>
-        <button
-          className={activeTab === "history" ? "active" : ""}
-          onClick={() => setActiveTab("history")}
-        >
-          History
-        </button>
-        <button
-          className={activeTab === "sessions" ? "active" : ""}
-          onClick={() => setActiveTab("sessions")}
-        >
-          Sessions
-        </button>
-      </div>
-      {activeTab === "pinned" && (
-        <PinnedTab
-          pinned={pinned}
-          pinnedSearch={pinnedSearch}
-          setPinnedSearch={setPinnedSearch}
-          pinnedSearchRef={pinnedSearchRef}
-          currentClipboard={currentClipboard}
-          showCount={showCount}
-          sessions={sessions}
-          onCopy={handleCopy}
-          onDataChanged={loadData}
-        />
-      )}
-      {activeTab === "history" && (
-        <HistoryTab
-          history={history}
-          historySearch={historySearch}
-          setHistorySearch={setHistorySearch}
-          historySearchRef={historySearchRef}
-          currentClipboard={currentClipboard}
-          showCount={showCount}
-          pinnedSet={pinnedSet}
-          pinnedHiddenSet={pinnedHiddenSet}
-          sessions={sessions}
-          onCopy={handleCopy}
-          onDataChanged={loadData}
-        />
-      )}
-      {activeTab === "sessions" && (
-        <SessionsTab
-          sessions={sessions}
-          sessionsSearch={sessionsSearch}
-          setSessionsSearch={setSessionsSearch}
-          sessionsSearchRef={sessionsSearchRef}
-          onDataChanged={loadData}
-        />
-      )}
+          <div className="tabs">
+            <button
+              className={activeTab === "pinned" ? "active" : ""}
+              onClick={() => setActiveTab("pinned")}
+            >
+              Pinned
+            </button>
+            <button
+              className={activeTab === "history" ? "active" : ""}
+              onClick={() => setActiveTab("history")}
+            >
+              History
+            </button>
+            <button
+              className={activeTab === "sessions" ? "active" : ""}
+              onClick={() => setActiveTab("sessions")}
+            >
+              Sessions
+            </button>
+          </div>
+          {activeTab === "pinned" && (
+            <PinnedTab
+              pinned={pinned}
+              pinnedSearch={pinnedSearch}
+              setPinnedSearch={setPinnedSearch}
+              pinnedSearchRef={pinnedSearchRef}
+              currentClipboard={currentClipboard}
+              showCount={showCount}
+              sessions={sessions}
+              onCopy={handleCopy}
+              onDataChanged={loadData}
+            />
+          )}
+          {activeTab === "history" && (
+            <HistoryTab
+              history={history}
+              historySearch={historySearch}
+              setHistorySearch={setHistorySearch}
+              historySearchRef={historySearchRef}
+              currentClipboard={currentClipboard}
+              showCount={showCount}
+              pinnedSet={pinnedSet}
+              pinnedHiddenSet={pinnedHiddenSet}
+              sessions={sessions}
+              onCopy={handleCopy}
+              onDataChanged={loadData}
+            />
+          )}
+          {activeTab === "sessions" && (
+            <SessionsTab
+              sessions={sessions}
+              sessionsSearch={sessionsSearch}
+              setSessionsSearch={setSessionsSearch}
+              sessionsSearchRef={sessionsSearchRef}
+              onDataChanged={loadData}
+            />
+          )}
         </>
       )}
     </main>

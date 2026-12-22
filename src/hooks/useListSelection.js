@@ -23,20 +23,19 @@ export function useListSelection({ items, search, showCount, onPick }) {
   const current = Math.min(selected, items.length - 1);
 
   const handleKeyDown = (e) => {
-
     if (e.ctrlKey || e.metaKey) return;
 
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-
       if (e.altKey || e.shiftKey) return;
 
       e.preventDefault();
 
       if (items.length === 0) return;
 
-      setSelected(e.key === "ArrowDown" ? Math.min(current + 1, items.length - 1) : Math.max(current - 1, 0));
+      setSelected(
+        e.key === "ArrowDown" ? Math.min(current + 1, items.length - 1) : Math.max(current - 1, 0)
+      );
     } else if (e.key === "Enter") {
-
       if (current < 0) return;
 
       e.preventDefault();

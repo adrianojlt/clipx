@@ -41,7 +41,8 @@ pub fn set_soft_pin(app: tauri::AppHandle, enable: bool) -> Result<(), AppError>
             // Now `Regular`, the app shows in the dock / Cmd+Tab; apply the ClipX
             // icon on the main thread (an unbundled dev binary otherwise shows a
             // generic icon).
-            app.run_on_main_thread(crate::set_dock_icon).map_err(|e| AppError::Window(e.to_string()))?;
+            app.run_on_main_thread(crate::set_dock_icon)
+                .map_err(|e| AppError::Window(e.to_string()))?;
         } else if was_visible {
             // Re-assert the window after returning to Accessory so unpinning a
             // visible window keeps it open and focused (matching Windows) instead
@@ -67,9 +68,7 @@ pub fn set_soft_pin(app: tauri::AppHandle, enable: bool) -> Result<(), AppError>
         let window = app
             .get_webview_window("main")
             .ok_or_else(|| AppError::Window("main window not found".into()))?;
-        let hwnd = window
-            .hwnd()
-            .map_err(|e| AppError::Window(e.to_string()))?;
+        let hwnd = window.hwnd().map_err(|e| AppError::Window(e.to_string()))?;
 
         // Soft pin shows the window in Alt+Tab via WS_EX_APPWINDOW; ghost mode
         // uses WS_EX_TOOLWINDOW. The two styles are mutually exclusive here.

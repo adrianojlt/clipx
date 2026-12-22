@@ -11,7 +11,6 @@ pub fn db_path(app: &AppHandle) -> Result<PathBuf, AppError> {
 }
 
 pub fn init_db(conn: &mut rusqlite::Connection) -> Result<(), AppError> {
-
     conn.execute_batch("PRAGMA journal_mode=DELETE; PRAGMA busy_timeout=5000;")?;
 
     let tx = conn.transaction()?;
@@ -96,7 +95,6 @@ pub fn init_db(conn: &mut rusqlite::Connection) -> Result<(), AppError> {
     let has = |name: &str| cols.iter().any(|c| c == name);
 
     if !has("sort_order") {
-
         tx.execute(
             "ALTER TABLE clipboard_pinned ADD COLUMN sort_order INTEGER DEFAULT 0",
             [],
@@ -116,7 +114,6 @@ pub fn init_db(conn: &mut rusqlite::Connection) -> Result<(), AppError> {
     }
 
     if !has("description") {
-
         tx.execute(
             "ALTER TABLE clipboard_pinned ADD COLUMN description TEXT",
             [],
@@ -129,7 +126,6 @@ pub fn init_db(conn: &mut rusqlite::Connection) -> Result<(), AppError> {
     }
 
     if !has("hidden") {
-
         tx.execute(
             "ALTER TABLE clipboard_pinned ADD COLUMN hidden INTEGER DEFAULT 0",
             [],
@@ -138,7 +134,6 @@ pub fn init_db(conn: &mut rusqlite::Connection) -> Result<(), AppError> {
 
     // Migrate clipboard_pinned to add session_id with UNIQUE(content, session_id)
     if !has("session_id") {
-
         tx.execute_batch(
             "CREATE TABLE clipboard_pinned_new (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -207,7 +202,10 @@ mod tests {
             "INSERT INTO clipboard_pinned (content, session_id) VALUES ('hello', 1)",
             [],
         );
-        assert!(result.is_err(), "duplicate (content, session_id) must be rejected");
+        assert!(
+            result.is_err(),
+            "duplicate (content, session_id) must be rejected"
+        );
     }
 
     #[test]
@@ -235,7 +233,11 @@ mod tests {
         init_db(&mut conn).unwrap();
 
         let count: i64 = conn
-            .query_row("SELECT COUNT(*) FROM sessions WHERE is_global = 1", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM sessions WHERE is_global = 1",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(count, 1);
     }
@@ -247,7 +249,9 @@ mod tests {
         init_db(&mut conn).unwrap();
 
         let count: i64 = conn
-            .query_row("SELECT COUNT(*) FROM clipboard_pinned", [], |row| row.get(0))
+            .query_row("SELECT COUNT(*) FROM clipboard_pinned", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         assert_eq!(count, 0);
     }
