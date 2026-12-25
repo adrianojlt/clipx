@@ -1,6 +1,6 @@
 [package]
 name = "clipx-scaffold"
-version = "0.2.9"
+version = "0.2.10"
 description = "Desktop clipboard manager with history and pinned items"
 authors = ["adrianojlt"]
 license = "MIT"
